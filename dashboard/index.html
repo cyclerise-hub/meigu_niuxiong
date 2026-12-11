@@ -1,331 +1,289 @@
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
 <style>
-.rg { --st-bull:#008a17; --st-rec:#00b894; --st-corr:#257de0; --st-late:#f2a600; --st-watch:#f47230; --st-bear:#ec4647;
+.cy { --e-rec:#00b894; --e-acc:#008a17; --e-slow:#f2a600; --e-con:#ec4647;
+  --p-hike:#ec4647; --p-hikep:#f47230; --p-cut:#257de0; --p-cutp:#6a4ce2;
   font-family: var(--font-anthropic-sans); color: var(--color-fg); display:flex; flex-direction:column; gap: var(--cds-gap-xl); }
-.rg h1 { font-family: var(--font-anthropic-serif); font-weight:400; font-size: var(--cds-font-size-title); margin:0; }
-.rg h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin:0 0 var(--cds-gap-xs); }
-.rg .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin:0; }
-.rg .lede { font-size: var(--cds-font-size-body); line-height:1.6; margin: var(--cds-gap-sm) 0 0; max-width: 72ch; }
-.rg .card { background: var(--color-panel); border:1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width:0; }
-.rg .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
-.rg .tile .lab { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-.rg .tile .big { font-family: var(--font-anthropic-serif); font-weight:400; font-size: var(--cds-font-size-title); margin-top: var(--cds-gap-xs); font-variant-numeric: tabular-nums; white-space:nowrap; }
-.rg .tile .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xs); }
-.rg .chart { position:relative; min-height: 220px; }
-.rg .chart.short { min-height: 140px; }
-.rg .chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
-.rg .chart .tick line { stroke: var(--cds-chart-grid); }
-.rg .chart .domain { stroke: var(--cds-chart-axis); }
-.rg .tip { position:absolute; pointer-events:none; background: var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover);
+.cy h1 { font-family: var(--font-anthropic-serif); font-weight:400; font-size: var(--cds-font-size-title); margin:0; }
+.cy h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin:0 0 var(--cds-gap-xs); }
+.cy h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin:0 0 var(--cds-gap-xs); }
+.cy .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin:0; line-height:1.6; }
+.cy .lede { font-size: var(--cds-font-size-body); line-height:1.7; margin: var(--cds-gap-sm) 0 0; max-width: 78ch; }
+.cy .card { background: var(--color-panel); border:1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width:0; }
+.cy .band { display:flex; flex-direction:column; gap: var(--cds-gap-md); }
+.cy .band > .hd { display:flex; align-items:baseline; gap: var(--cds-gap-md); flex-wrap:wrap; }
+.cy .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--cds-gap-md); }
+.cy .tile .lab { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.cy .tile .big { font-family: var(--font-anthropic-serif); font-weight:400; font-size: var(--cds-font-size-title); margin-top: var(--cds-gap-xs); font-variant-numeric: tabular-nums; white-space:nowrap; }
+.cy .tile .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xs); }
+.cy .chart { position:relative; }
+.cy .chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.cy .chart .domain { stroke: var(--cds-chart-axis); }
+.cy .tip { position:absolute; pointer-events:none; background: var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover);
   border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height:1.5; white-space:nowrap; z-index:2; }
-.rg .tip b { font-weight: var(--cds-font-weight-medium); }
-.rg .legend { display:flex; flex-wrap:wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0; }
-.rg .legend span { display:inline-flex; align-items:center; gap:6px; }
-.rg .sw { width:10px; height:10px; border-radius:2px; display:inline-block; }
-.rg .sw.line { height:2px; width:14px; }
-.rg .tw { overflow-x:auto; }
-.rg table { border-collapse:collapse; width:100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
-.rg th, .rg td { text-align:right; padding: 6px 8px; border-bottom:1px solid var(--color-border-line); white-space:nowrap; }
-.rg th:first-child, .rg td:first-child { text-align:left; }
-.rg th.l, .rg td.l { text-align:left; }
-.rg th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
-.rg tr.cur td { background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
-.rg .pill { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:999px; font-size: var(--cds-font-size-caption); border:1px solid var(--color-border-line); }
-.rg .pill.warn { color: var(--color-bad); border-color: var(--color-bad); }
-.rg .pill.ok { color: var(--color-ok); border-color: var(--color-ok); }
-.rg .matrix { display:grid; grid-template-columns: auto repeat(3, 1fr); gap: 4px; font-size: var(--cds-font-size-caption); }
-.rg .matrix > div { padding: var(--cds-pad-sm); border-radius: var(--cds-radius); }
-.rg .matrix .hd { color: var(--color-fg-muted); }
-.rg .matrix .cell { border:1px solid var(--color-border-line); }
-.rg .matrix .cell b { display:block; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
-.rg .matrix .cell.on { outline: 2px solid var(--color-fg); outline-offset: -1px; }
-.rg .two { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
-.rg details { font-size: var(--cds-font-size-caption); line-height:1.7; color: var(--color-fg-muted); }
-.rg details summary { cursor:pointer; color: var(--color-fg); font-size: var(--cds-font-size-body); }
-.rg details li { margin-bottom: 4px; }
-.rg .err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.cy .tip b { font-weight: var(--cds-font-weight-medium); }
+.cy .legend { display:flex; flex-wrap:wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0; }
+.cy .legend span { display:inline-flex; align-items:center; gap:6px; }
+.cy .sw { width:10px; height:10px; border-radius:2px; display:inline-block; flex:none; }
+.cy .sw.line { height:2px; width:14px; }
+.cy .sw.dash { height:0; width:14px; border-top:2px dashed var(--color-fg-muted); }
+.cy .tw { overflow-x:auto; }
+.cy table { border-collapse:collapse; width:100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.cy th, .cy td { text-align:right; padding: 6px 8px; border-bottom:1px solid var(--color-border-line); white-space:nowrap; }
+.cy th:first-child, .cy td:first-child { text-align:left; }
+.cy th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.cy td.cur { outline: 2px solid var(--color-fg); outline-offset:-2px; }
+.cy td .s { display:block; color: var(--color-fg-muted); font-size: 11px; }
+.cy .two { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.cy details { font-size: var(--cds-font-size-caption); line-height:1.7; color: var(--color-fg-muted); }
+.cy details summary { cursor:pointer; color: var(--color-fg); font-size: var(--cds-font-size-body); }
+.cy details li { margin-bottom: 4px; }
+.cy .err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.cy .pos { color: var(--color-ok); } .cy .neg { color: var(--color-bad); }
 </style>
 
-<div class="rg" data-read lang="zh-CN">
+<div class="cy" data-read lang="zh-CN">
 
 <header id="top">
-  <h1>美股大盘牛熊周期研判</h1>
-  <p class="sub">S&amp;P 500 · 月度状态机：趋势 × 宏观-信用风险，估值只做赔率参考 · 回测 1953 年 10 月至今</p>
-  <p class="lede">当前状态 <b data-draw="lede-state" data-source="latest" data-field="状态" data-row="0">—</b>（截至 <span data-draw="lede-date" data-source="signals" data-field="数据日期" data-where="指标=S%26P 500 收盘">—</span>，<span data-draw="lede-prov">—</span>）。6 项宏观-信用预警触发 <b data-draw="lede-warn" data-source="latest" data-field="预警数" data-row="0">—</b> 项。历史上处于这一状态的月份，S&amp;P 500 未来 12 个月平均涨跌 <b data-draw="lede-fwd" data-source="state_stats" data-field="12m均值">—</b>，但有 <b data-draw="lede-bear" data-source="state_stats" data-field="处于事后熊市概率">—</b> 的月份事后看已身处熊市。</p>
+  <h1>美股盈利周期 × 货币政策周期</h1>
+  <p class="sub">S&amp;P 500 · 盈利决定 EPS，货币政策决定贴现率 · 历史曲线、所处阶段与前瞻</p>
+  <p class="lede">盈利处于<b data-draw="l-ephase" data-source="earnings_history" data-field="阶段">—</b>阶段：<span data-draw="l-eq" data-source="earnings_forecast" data-field="季度" data-row="0">—</span> 季度 EPS 同比 <b data-draw="l-eg" data-source="earnings_forecast" data-field="增速" data-row="0">—</b>，领先指数预测 4 个季度后为 <b data-draw="l-ef4" data-source="earnings_forecast" data-field="增速" data-row="2">—</b>。货币政策处于<b data-draw="l-pphase" data-source="policy_now" data-field="文本" data-where="项目=政策阶段">—</b>阶段：市场定价未来 12 个月利率变化 <b data-draw="l-mkt" data-source="policy_now" data-field="数值" data-where="项目=市场隐含未来12个月变化">—</b>，泰勒规则认为现行利率还应调整 <b data-draw="l-gap" data-source="policy_now" data-field="数值" data-where="项目=规则缺口（规则 − 现行）">—</b>。</p>
 </header>
 
 <section id="now" class="tiles" data-embeddable>
-  <div class="card tile" id="tile-state">
-    <div class="lab">当前状态</div>
-    <div class="big" data-draw="t-state" data-source="latest" data-field="状态" data-row="0">—</div>
-    <div class="note" data-draw="t-state-note">—</div>
-  </div>
-  <div class="card tile" id="tile-risk">
-    <div class="lab">宏观-信用预警</div>
-    <div class="big"><span data-draw="t-warn" data-source="latest" data-field="预警数" data-row="0">—</span> / 6</div>
-    <div class="note">≥2 项为风险抬升，≥3 项为高风险</div>
-  </div>
-  <div class="card tile" id="tile-dd">
-    <div class="lab">S&amp;P 500 距历史高点</div>
-    <div class="big" data-draw="t-dd" data-source="signals" data-field="读数" data-where="指标=距历史高点">—</div>
-    <div class="note">收盘 <span data-draw="t-spx" data-source="signals" data-field="读数" data-where="指标=S%26P 500 收盘">—</span> 点</div>
-  </div>
-  <div class="card tile" id="tile-alloc">
-    <div class="lab">示意仓位（先验设定）</div>
-    <div class="big" data-draw="t-alloc" data-source="latest" data-field="仓位" data-row="0">—</div>
-    <div class="note">非优化结果，仅用于检验状态的区分度</div>
-  </div>
-  <div class="card tile" id="tile-cape">
-    <div class="lab">Shiller CAPE（赔率）</div>
-    <div class="big" data-draw="t-cape" data-source="signals" data-field="读数" data-where="指标=Shiller CAPE">—</div>
-    <div class="note">历史分位 <span data-draw="t-capep" data-source="signals" data-field="读数" data-where="指标=CAPE 历史分位(1928 起扩展窗口)">—</span></div>
-  </div>
+  <div class="card tile" id="t-earn"><div class="lab">盈利阶段</div><div class="big" data-draw="t-ephase" data-source="earnings_history" data-field="阶段">—</div><div class="note">EPS 同比 <span data-draw="t-eg" data-source="earnings_forecast" data-field="增速" data-row="0">—</span></div></div>
+  <div class="card tile" id="t-f4"><div class="lab">EPS 增速预测（4 个季度后）</div><div class="big" data-draw="t-f4" data-source="earnings_forecast" data-field="增速" data-row="2">—</div><div class="note">2 个季度后 <span data-draw="t-f2" data-source="earnings_forecast" data-field="增速" data-row="1">—</span></div></div>
+  <div class="card tile" id="t-pol"><div class="lab">政策阶段</div><div class="big" data-draw="t-pphase" data-source="policy_now" data-field="文本" data-where="项目=政策阶段">—</div><div class="note">目标上限 <span data-draw="t-tgt" data-source="policy_now" data-field="数值" data-where="项目=目标区间上限">—</span></div></div>
+  <div class="card tile" id="t-mkt"><div class="lab">市场隐含未来 12 个月</div><div class="big" data-draw="t-mkt" data-source="policy_now" data-field="数值" data-where="项目=市场隐含未来12个月变化">—</div><div class="note">2 × (1 年期国债 − 联邦基金)</div></div>
+  <div class="card tile" id="t-gap"><div class="lab">泰勒规则缺口</div><div class="big" data-draw="t-gap" data-source="policy_now" data-field="数值" data-where="项目=规则缺口（规则 − 现行）">—</div><div class="note">核心 PCE 3 个月年化 <span data-draw="t-pce3" data-source="policy_now" data-field="数值" data-where="项目=核心PCE 3个月年化">—</span></div></div>
 </section>
 
-<section class="two">
-  <div class="card" id="matrix-card" data-embeddable>
-    <h2>状态矩阵</h2>
-    <p class="sub">趋势由月末收盘相对 10 个月均线判定；宏观-信用风险 = 6 项预警中触发的比例。</p>
-    <div class="matrix" style="margin-top:12px">
-      <div class="hd"></div><div class="hd">风险低（&lt;2 项）</div><div class="hd">风险抬升（2 项）</div><div class="hd">高风险（≥3 项）</div>
-      <div class="hd">趋势向上</div>
-      <div class="cell" data-cell="牛市-扩张"><b style="color:var(--st-bull)">牛市-扩张</b>满仓</div>
-      <div class="cell" data-cell="牛市-晚周期"><b style="color:var(--st-late)">牛市-晚周期</b>75%（距上次熊市 12 个月内则为<span style="color:var(--st-rec)">复苏初期</span>，满仓）</div>
-      <div class="cell" data-cell="牛市-晚周期"><b style="color:var(--st-late)">牛市-晚周期</b>同左</div>
-      <div class="hd">趋势向下</div>
-      <div class="cell" data-cell="牛市回调"><b style="color:var(--st-corr)">牛市回调</b>满仓，逢低</div>
-      <div class="cell" data-cell="熊市预警"><b style="color:var(--st-watch)">熊市预警</b>50%</div>
-      <div class="cell" data-cell="熊市"><b style="color:var(--st-bear)">熊市</b>20%</div>
-    </div>
-    <p class="sub" style="margin-top:8px">“风险抬升”按 6 项计为 2 项；数据较少的早期样本按可得项比例（≥25% / ≥50%）。</p>
-  </div>
+<section class="band" id="earnings">
+  <div class="hd"><h2>盈利周期</h2><span class="sub">S&amp;P 500 滚动 12 个月报告 EPS，季度</span></div>
 
-  <div class="card" id="signals-card" data-embeddable>
-    <h2>当前各项读数</h2>
-    <p class="sub">“预警/正常”的指标进入模型；“参考”的只做背景，不参与判定。</p>
-    <div class="tw" style="margin-top:8px">
-      <table data-source="signals" data-row-key="指标" aria-label="当前各项读数">
-        <thead><tr><th data-field="指标">指标</th><th data-field="读数">读数</th><th class="l" data-field="规则">规则</th><th class="l" data-field="状态">状态</th><th data-field="数据日期">数据日期</th></tr></thead>
-        <tbody data-draw="signals-body"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section class="card" id="regime-history" data-embeddable data-source="history">
-  <h2>S&amp;P 500 与系统状态（1953–今，对数刻度）</h2>
-  <p class="sub">灰底 = 事后确认的熊市（收盘自前高回撤 ≥20%）；下方色带 = 系统当月实时判定的状态。</p>
-  <div class="legend">
-    <span><i class="sw" style="background:var(--st-bull)"></i>牛市-扩张</span>
-    <span><i class="sw" style="background:var(--st-rec)"></i>复苏初期</span>
-    <span><i class="sw" style="background:var(--st-late)"></i>牛市-晚周期</span>
-    <span><i class="sw" style="background:var(--st-corr)"></i>牛市回调</span>
-    <span><i class="sw" style="background:var(--st-watch)"></i>熊市预警</span>
-    <span><i class="sw" style="background:var(--st-bear)"></i>熊市</span>
-    <span><i class="sw" style="background:var(--cds-chart-muted)"></i>事后熊市</span>
-  </div>
-  <div class="chart" data-draw="regime-chart" style="min-height:380px"></div>
-</section>
-
-<section class="card" id="risk-history" data-embeddable data-source="history">
-  <h2>宏观-信用风险分（触发预警占比）</h2>
-  <p class="sub">虚线为 25% 与 50% 阈值。</p>
-  <div class="chart short" data-draw="risk-chart"></div>
-</section>
-
-<section class="card" id="state-stats" data-embeddable>
-  <h2>各状态的历史前瞻表现</h2>
-  <p class="sub">S&amp;P 500 价格收益（不含股息），样本为 1953-10 起的全部完整月份。当前状态所在行加底色。</p>
-  <div class="tw" style="margin-top:8px">
-    <table data-source="state_stats" data-row-key="状态" aria-label="各状态前瞻表现">
-      <thead><tr><th data-field="状态">状态</th><th data-field="月数">月数</th><th data-field="占比">时间占比</th><th data-field="3m均值">3 个月均值</th><th data-field="6m均值">6 个月均值</th><th data-field="12m均值">12 个月均值</th><th data-field="12m胜率">12 个月胜率</th><th data-field="未来12m最大回撤均值">未来 12 个月最大回撤</th><th data-field="处于事后熊市概率">事后身处熊市</th></tr></thead>
-      <tbody data-draw="stats-body"></tbody>
-    </table>
-  </div>
-  <p class="sub" style="margin-top:8px">读法：“熊市”状态的未来 12 个月均值并不差，因为宏观数据在底部最差、修复滞后，系统离场早、回场慢；它的价值在于回避“熊市预警/熊市”状态下更深的未来回撤，而不是抓底。</p>
-</section>
-
-<section class="two">
-  <div class="card" id="nav" data-embeddable data-source="nav">
-    <h2>示意策略净值（对数刻度）</h2>
-    <p class="sub">含股息近似总回报；月末信号下月执行；现金 = 3 个月国库券；未计交易成本与税。</p>
+  <div class="card" id="eps-chart-card" data-embeddable data-source="earnings_history earnings_forecast">
+    <h3>EPS 同比增速与前瞻（1960 年至今）</h3>
+    <p class="sub">灰底 = NBER 衰退；下方色带 = 盈利阶段；虚线与误差棒 = 领先指数给出的 2 个季度、4 个季度后预测（±1 倍残差标准差）。增速截断在 ±50%。</p>
     <div class="legend">
-      <span><i class="sw line" data-sw="0"></i>买入持有</span>
-      <span><i class="sw line" data-sw="1"></i>10 月均线（纯趋势）</span>
-      <span><i class="sw line" data-sw="2"></i>本系统（趋势 × 宏观）</span>
+      <span><i class="sw" style="background:var(--e-rec)"></i>复苏</span>
+      <span><i class="sw" style="background:var(--e-acc)"></i>加速</span>
+      <span><i class="sw" style="background:var(--e-slow)"></i>放缓</span>
+      <span><i class="sw" style="background:var(--e-con)"></i>收缩</span>
+      <span><i class="sw dash"></i>预测</span>
     </div>
-    <div class="chart" data-draw="nav-chart" style="min-height:280px"></div>
+    <div class="chart" data-draw="eps-chart" style="min-height:340px"></div>
   </div>
-  <div class="card" id="perf" data-embeddable>
-    <h2>策略统计</h2>
-    <p class="sub">本系统的目标是在接近买入持有回报的前提下压低回撤，而不是跑赢。</p>
-    <div class="tw" style="margin-top:8px">
-      <table data-source="strategy_stats" data-row-key="策略" aria-label="策略统计">
-        <thead><tr><th data-field="策略">策略</th><th data-field="CAGR">年化</th><th data-field="波动率">波动率</th><th data-field="Sharpe">Sharpe</th><th data-field="最大回撤">最大回撤</th><th data-field="年换手">年换手</th><th data-field="平均仓位">平均仓位</th></tr></thead>
-        <tbody data-draw="perf-body"></tbody>
-      </table>
+
+  <div class="two">
+    <div class="card" id="eli-card" data-embeddable data-source="earnings_history">
+      <h3>EPS 领先指数（ELI）</h3>
+      <p class="sub">6 个领先指标 z 分的等权均值，大于 0 表示利好未来 2–4 个季度的 EPS 增速。</p>
+      <div class="chart" data-draw="eli-chart" style="min-height:200px"></div>
+    </div>
+    <div class="card" id="eli-comp" data-embeddable>
+      <h3>领先指数成分（最新）</h3>
+      <div class="tw">
+        <table data-source="eli_components" data-row-key="指标" aria-label="领先指数成分">
+          <thead><tr><th data-field="指标">指标</th><th data-field="最新值">最新值</th><th data-field="z分">z 分</th><th data-field="数据截至">数据截至</th></tr></thead>
+          <tbody data-draw="eli-body"></tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:16px">预测的历史可靠性（滚动样本外）</h3>
+      <div class="tw">
+        <table data-source="earnings_quality" data-row-key="期限" aria-label="盈利预测可靠性">
+          <thead><tr><th data-field="期限">期限</th><th data-field="样本外R²(对朴素)">R²（对朴素）</th><th data-field="样本外R²(对均值)">R²（对均值）</th><th data-field="方向命中">方向命中</th><th data-field="样本">样本</th></tr></thead>
+          <tbody data-draw="eq-body"></tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin-top:6px">朴素 = 假设未来增速等于当前增速。R² 大于 0 表示优于对照。</p>
     </div>
   </div>
 </section>
 
-<section class="card" id="bears" data-embeddable>
-  <h2>历次熊市与系统预警时点</h2>
-  <p class="sub">“首次预警”= 前高前 12 个月至低点后 6 个月内，首次出现“熊市预警”或“熊市”的月份。负数表示在前高之前就已预警。</p>
+<section class="band" id="policy">
+  <div class="hd"><h2>货币政策周期</h2><span class="sub">联邦基金、目标区间、泰勒规则与市场隐含路径，月度</span></div>
+
+  <div class="card" id="ff-chart-card" data-embeddable data-source="policy_history policy_now">
+    <h3>联邦基金利率与规则利率（1960 年至今）</h3>
+    <p class="sub">灰底 = NBER 衰退；下方色带 = 政策阶段（1982 年以前为有效利率代理）；最右侧圆点 = 市场隐含的 12 个月后利率。</p>
+    <div class="legend">
+      <span><i class="sw line" data-sw="0"></i>有效联邦基金</span>
+      <span><i class="sw line" data-sw="1"></i>泰勒规则</span>
+      <span><i class="sw" style="background:var(--p-hike)"></i>加息</span>
+      <span><i class="sw" style="background:var(--p-hikep)"></i>加息后暂停</span>
+      <span><i class="sw" style="background:var(--p-cut)"></i>降息</span>
+      <span><i class="sw" style="background:var(--p-cutp)"></i>降息后暂停</span>
+    </div>
+    <div class="chart" data-draw="ff-chart" style="min-height:340px"></div>
+    <p class="sub" style="margin-top:6px">时间范围：<select class="dash-select" data-draw="ff-range" aria-label="时间范围"></select></p>
+  </div>
+
+  <div class="two">
+    <div class="card" id="pol-now" data-embeddable>
+      <h3>政策最新读数</h3>
+      <div class="tw">
+        <table data-source="policy_now" data-row-key="项目" aria-label="政策最新读数">
+          <thead><tr><th data-field="项目">项目</th><th data-field="数值">数值</th><th data-field="截至">截至</th></tr></thead>
+          <tbody data-draw="pnow-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="pol-q" data-embeddable>
+      <h3>两种前瞻信号的历史可靠性</h3>
+      <p class="sub">对未来 12 个月联邦基金实际变化的解释力。</p>
+      <div class="tw">
+        <table data-source="policy_quality" data-row-key="指标" aria-label="政策前瞻可靠性">
+          <thead><tr><th data-field="指标">指标</th><th data-field="数值">数值</th></tr></thead>
+          <tbody data-draw="pq-body"></tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:16px">降息周期结束后重启加息的历史案例</h3>
+      <p class="sub">一轮降息（36 个月内累计 ≥75bp）结束、暂停 3–18 个月后重新加息。</p>
+      <div class="tw">
+        <table data-source="rehike_episodes" data-row-key="重启加息月" aria-label="重启加息案例">
+          <thead><tr><th data-field="重启加息月">重启加息</th><th data-field="距上次降息(月)">暂停（月）</th><th data-field="当时盈利阶段">盈利阶段</th><th data-field="此后加息次数(12m内)">12 个月内加息次数</th><th data-field="12m内累计(bp)">12 个月净变化（bp）</th><th data-field="S&amp;P 12个月后">S&amp;P 12 个月后</th></tr></thead>
+          <tbody data-draw="rh-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="clock" data-embeddable>
+  <h2>周期时钟：盈利阶段 × 政策阶段</h2>
+  <p class="sub">每格为该组合下 S&amp;P 500 未来 12 个月价格收益：均值，下方小字为胜率与月数。1960 年以来月度样本；当前所在格加框。</p>
   <div class="tw" style="margin-top:8px">
-    <table data-source="bears" data-row-key="前高" aria-label="历次熊市">
-      <thead><tr><th data-field="前高">前高</th><th data-field="低点">低点</th><th data-field="跌幅">跌幅</th><th data-field="历时(天)">历时（天）</th><th class="l" data-field="伴随衰退">伴随衰退</th><th data-field="首次预警月">首次预警</th><th data-field="预警距前高(月)">距前高（月）</th><th data-field="预警时已跌">预警时已跌</th><th data-field="期间判定为'熊市'月数">判为熊市的月数</th></tr></thead>
-      <tbody data-draw="bears-body"></tbody>
+    <table aria-label="周期时钟">
+      <thead><tr><th>盈利 \ 政策</th><th>加息</th><th>加息后暂停</th><th>降息</th><th>降息后暂停</th></tr></thead>
+      <tbody data-draw="clock-body"></tbody>
     </table>
   </div>
-  <p class="sub" style="margin-top:8px">盲区：非衰退型熊市（1962、1966、1987、2022）几乎没有宏观-信用前兆，系统要么漏报，要么在下跌大半之后才报警。伴随衰退的熊市（1957、1969、1973、1980、2000、2007、2020）全部有预警，但 2020 年这类外生冲击只能做到同步。</p>
+  <p class="sub" style="margin-top:8px">无条件基准：均值 <b data-draw="clk-all" data-source="cycle_clock" data-field="12m均值" data-where="组合=无条件">—</b>，胜率 <b data-draw="clk-allw" data-source="cycle_clock" data-field="12m胜率" data-where="组合=无条件">—</b>。读法：各格差异多数在几个百分点以内，且样本少的格子不可靠。指数通常提前反映周期，时钟用于定位与情景参照，不是择时信号。</p>
 </section>
 
 <details id="method">
   <summary>方法、参数与局限</summary>
   <ul>
-    <li><b>趋势</b>：月末收盘相对 10 个月均线（Faber 2007）。日频的 200 日均线仅作参考。</li>
-    <li><b>6 项宏观-信用预警</b>（参数均为文献或业界通行值，未做样本内优化）：① 10Y−3M 利差在过去 18 个月内曾倒挂（Estrella &amp; Mishkin）；② 失业率 3 个月均值较前 12 个月低点上升 ≥0.3pp（Sahm 规则 0.5pp 的提前档），按发布时间滞后 1 个月；③ 初请失业金月均同比 ≥+15%；④ Baa−10Y 信用利差 6 个月内扩大 ≥50bp；⑤ 芝加哥联储 NFCI &gt;0；⑥ 10 年期国债收益率 12 个月内上行 ≥150bp。</li>
-    <li><b>第 ⑥ 项含事后成分</b>：它是在发现 1987、2022 年漏报之后加入的。阈值取 1.0 / 1.5 / 2.0pp 时结果都稳定，经济逻辑是贴现率冲击压缩估值，但样本外有效性需要打折看待。</li>
-    <li><b>估值</b>（CAPE、超额 CAPE 收益率）只影响长期赔率和下跌幅度，不进入择时：CAPE 对 12 个月回报几乎没有预测力。</li>
-    <li><b>事后牛熊标注</b>：收盘自前高回撤 ≥20% 记为熊市，自低点反弹 ≥20% 记为新牛市；相隔不到 6 个月的两段熊市合并（如 2000–02、2007–09）。</li>
-    <li><b>已知局限</b>：宏观数据用的是当前修订版，并非当时实时版本（失业率修订小，影响有限）；Shiller 盈利数据有约 3 个月发布滞后，CAPE 存在轻微前视，但它不参与择时；当月读数为临时值，以月末收盘确认；示意仓位是先验设定，不是最优解。</li>
-    <li><b>数据</b>：Yahoo（^GSPC、^VIX、RSP、SPY），FRED（GS10、TB3MS、BAA、UNRATE、ICSA、NFCI、USREC、T10Y3M、BAMLH0A0HYM2），Shiller 数据集（CAPE、股息、CPI）。代码在“来源”面板的各数据文件中。</li>
+    <li><b>EPS</b>：Shiller 数据集的 S&amp;P 500 滚动 12 个月报告 EPS（季末值），季末后 2 个月视为可得。增速为对数同比，截断在 ±50%。</li>
+    <li><b>盈利阶段</b>：增速 g 与其 2 个季度变化 Δg：复苏（g&lt;0、Δg&gt;0）、加速（g≥0、Δg&gt;0）、放缓（g≥0、Δg≤0）、收缩（g&lt;0、Δg≤0）。</li>
+    <li><b>EPS 领先指数</b>：NIPA 企业利润同比（滞后 3 个月）、制造业周工时同比、Baa−10Y 利差 6 个月收窄、初请 6 个月下降、10Y−3M 利差、建筑许可同比。各指标做扩展窗口 z 分（只用当时及以前的数据）后等权平均。指标的符号按经济逻辑事先设定；选入哪些指标参考了 1960 年以来的领先相关性，因此样本外表现可能略有高估。</li>
+    <li><b>盈利预测</b>：滚动样本外 OLS，未来 2 个季度 / 4 个季度的增速 ~ ELI + 当期增速。</li>
+    <li><b>政策阶段</b>：按最近一次调整的方向与距今月数，6 个月内为加息 / 降息，之后为暂停。1982-09 起用官方目标利率，之前用 3 个月平均有效利率（3 个月内变动 ≥50bp）作代理。</li>
+    <li><b>泰勒规则</b>：0.5 + π + 0.5(π − 2) + (u* − u)，π 为核心 PCE 同比，u* 为 CBO 自然失业率。r* 每高 0.5pp，规则利率同步高 0.5pp。</li>
+    <li><b>市场隐含路径</b>：2 × (1 年期国债 − 有效联邦基金)，假设一年内利率线性变化，忽略期限溢价。</li>
+    <li><b>缺失</b>：没有卖方一致预期 EPS（需 FactSet / I/B/E/S 等付费数据源），因此无法直接度量盈利预期差。宏观数据用当前修订版，不是当时的实时版本。</li>
+    <li><b>数据</b>：FRED、Yahoo（^GSPC）、Shiller 数据集。完整代码在“来源”面板各数据文件里。</li>
   </ul>
 </details>
 
 </div>
 
 <script>
-window.RG = (() => {
-  const COLORS = {"牛市-扩张":"var(--st-bull)","复苏初期":"var(--st-rec)","牛市-晚周期":"var(--st-late)","牛市回调":"var(--st-corr)","熊市预警":"var(--st-watch)","熊市":"var(--st-bear)"};
-  const pct = (v, d = 1) => v == null || isNaN(v) ? '—' : (v * 100).toFixed(d) + '%';
-  const spct = (v, d = 1) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
-  const num = (v, d = 2) => v == null || isNaN(+v) ? '—' : d3.format(`,.${d}f`)(+v);
+window.CY = (() => {
+  const EC = {"复苏":"var(--e-rec)","加速":"var(--e-acc)","放缓":"var(--e-slow)","收缩":"var(--e-con)"};
+  const PC = {"加息":"var(--p-hike)","加息后暂停":"var(--p-hikep)","降息":"var(--p-cut)","降息后暂停":"var(--p-cutp)"};
+  const isn = (v) => v == null || v === '' || isNaN(+v);
+  const pct = (v, d = 1) => isn(v) ? '—' : (+v * 100).toFixed(d) + '%';
+  const spct = (v, d = 1) => isn(v) ? '—' : (+v > 0 ? '+' : '') + (+v * 100).toFixed(d) + '%';
+  const num = (v, d = 2) => isn(v) ? '—' : d3.format(`,.${d}f`)(+v);
+  const bp = (v) => isn(v) ? '—' : (+v > 0 ? '+' : '') + Math.round(+v * 100) + 'bp';
   const pm = d3.utcParse('%Y-%m');
   const ok = (id) => { const r = dash.data(id); return r.status === 'ok' ? r : null; };
   const fail = (el, id) => { const r = dash.data(id); if (r.status === 'error') { el.replaceChildren(Object.assign(document.createElement('div'), {className: 'err', textContent: '数据加载失败'})); return true; } return false; };
-  return {COLORS, pct, spct, num, pm, ok, fail};
+  const row = (id, key, val) => { const r = ok(id); return r ? r.data.find((x) => x[key] === val) : null; };
+  return {EC, PC, pct, spct, num, bp, pm, ok, fail, row, isn};
 })();
-
-dash.calc('latest', {
-  title: '最新一期状态',
-  description: '月度状态序列的最后一行，以及触发的预警项数（宏观风险分 × 6）。',
-  inputs: ['history'],
-  fn: (history) => {
-    const r = history[history.length - 1];
-    if (!r) return [];
-    return [{
-      月份: r['月份'], 状态: r['状态'], 宏观风险分: +r['宏观风险分'],
-      预警数: Math.round(+r['宏观风险分'] * 6), 仓位: +r['仓位'],
-      临时读数: r['临时读数'] === true || r['临时读数'] === 'true',
-    }];
-  },
-});
 </script>
 
 <script>
 (() => {
-  const {pct, spct, num, ok} = RG;
-  const L = () => { const r = ok('latest'); return r && r.data[0]; };
-  const sig = () => ok('signals');
-  const sigv = (name) => { const s = sig(); const r = s && s.data.find((x) => x['指标'] === name); return r ? +r['读数'] : null; };
-  const stateRow = () => { const l = L(); const s = ok('state_stats'); return l && s && s.data.find((x) => x['状态'] === l['状态']); };
+  const {pct, spct, num, bp, ok, row} = CY;
+  const fc = (i) => { const r = ok('earnings_forecast'); return r && r.data[i]; };
+  const pnow = (k) => row('policy_now', '项目', k);
+  const lastEarn = () => { const r = ok('earnings_history'); if (!r) return null; const rows = r.data.filter((x) => x['阶段']); return rows[rows.length - 1]; };
   const t = (fn) => (el) => { el.textContent = fn(el) ?? '—'; };
 
-  dash.draw('lede-state', t(() => L()?.['状态']));
-  dash.draw('lede-date', (el) => {
-    const s = sig(); const r = s && s.data.find((x) => x['指标'] === 'S&P 500 收盘');
-    el.textContent = r ? r['数据日期'] : '—';
-  });
-  dash.draw('lede-prov', t(() => { const l = L(); return l ? (l['临时读数'] ? '当月未结束，为临时读数，以月末收盘确认' : '月末确认') : null; }));
-  dash.draw('lede-warn', t(() => L()?.['预警数']));
-  dash.draw('lede-fwd', (el) => { const r = stateRow(); el.textContent = r ? spct(+r['12m均值']) : '—'; if (r) el.setAttribute('data-where', '状态=' + r['状态']); });
-  dash.draw('lede-bear', (el) => { const r = stateRow(); el.textContent = r ? pct(+r['处于事后熊市概率'], 0) : '—'; if (r) el.setAttribute('data-where', '状态=' + r['状态']); });
+  dash.draw('l-ephase', (el) => { const e = lastEarn(); el.textContent = e ? `「${e['阶段']}」` : '—'; el.style.color = e ? CY.EC[e['阶段']] : '';
+    if (e) { el.setAttribute('data-source', 'earnings_history'); el.setAttribute('data-field', '阶段'); el.setAttribute('data-where', '季度=' + e['季度']); } });
+  dash.draw('l-eq', t(() => fc(0)?.['季度']));
+  dash.draw('l-eg', t(() => fc(0) ? spct(fc(0)['增速']) : null));
+  dash.draw('l-ef4', t(() => fc(2) ? spct(fc(2)['增速']) : null));
+  dash.draw('l-pphase', (el) => { const r = pnow('政策阶段'); el.textContent = r ? `「${r['文本']}」` : '—'; el.style.color = r ? CY.PC[r['文本']] : ''; });
+  dash.draw('l-mkt', t(() => { const r = pnow('市场隐含未来12个月变化'); return r ? bp(r['数值']) : null; }));
+  dash.draw('l-gap', t(() => { const r = pnow('规则缺口（规则 − 现行）'); return r ? bp(r['数值']) : null; }));
 
-  dash.draw('t-state', (el) => { const l = L(); el.textContent = l ? l['状态'] : '—'; el.style.color = l ? RG.COLORS[l['状态']] : ''; });
-  dash.draw('t-state-note', t(() => { const l = L(); return l ? `${l['月份']}${l['临时读数'] ? '（临时）' : ''}` : null; }));
-  dash.draw('t-warn', t(() => L()?.['预警数']));
-  dash.draw('t-dd', t(() => { const v = sigv('距历史高点'); return v == null ? null : spct(v); }));
-  dash.draw('t-spx', t(() => { const v = sigv('S&P 500 收盘'); return v == null ? null : num(v, 0); }));
-  dash.draw('t-alloc', t(() => { const l = L(); return l ? pct(l['仓位'], 0) : null; }));
-  dash.draw('t-cape', t(() => { const v = sigv('Shiller CAPE'); return v == null ? null : num(v, 1) + '×'; }));
-  dash.draw('t-capep', t(() => { const v = sigv('CAPE 历史分位(1928 起扩展窗口)'); return v == null ? null : pct(v, 0); }));
+  dash.draw('t-ephase', (el) => { const e = lastEarn(); el.textContent = e ? e['阶段'] : '—'; el.style.color = e ? CY.EC[e['阶段']] : '';
+    if (e) el.setAttribute('data-where', '季度=' + e['季度']); });
+  dash.draw('t-eg', t(() => fc(0) ? `${spct(fc(0)['增速'])}（${fc(0)['季度']}）` : null));
+  dash.draw('t-f4', t(() => fc(2) ? spct(fc(2)['增速']) : null));
+  dash.draw('t-f2', t(() => fc(1) ? spct(fc(1)['增速']) : null));
+  dash.draw('t-pphase', (el) => { const r = pnow('政策阶段'); el.textContent = r ? r['文本'] : '—'; el.style.color = r ? CY.PC[r['文本']] : ''; });
+  dash.draw('t-tgt', t(() => { const r = pnow('目标区间上限'); return r ? num(r['数值'], 2) + '%' : null; }));
+  dash.draw('t-mkt', t(() => { const r = pnow('市场隐含未来12个月变化'); return r ? bp(r['数值']) : null; }));
+  dash.draw('t-gap', t(() => { const r = pnow('规则缺口（规则 − 现行）'); return r ? bp(r['数值']) : null; }));
+  dash.draw('t-pce3', t(() => { const r = pnow('核心PCE 3个月年化'); return r ? num(r['数值'], 2) + '%' : null; }));
 
-  dash.onData(() => {
-    const l = L();
-    document.querySelectorAll('.rg .matrix .cell').forEach((c) => c.classList.toggle('on', !!l && c.dataset.cell === l['状态']));
-    document.querySelectorAll('.rg [data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; });
-  });
+  dash.onData(() => { document.querySelectorAll('.cy [data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; }); });
 })();
 </script>
 
 <script>
 (() => {
-  const {pct, spct, num, ok, fail} = RG;
+  const {pct, spct, num, bp, ok, fail, isn} = CY;
   const td = (txt, cls) => { const e = document.createElement('td'); e.textContent = txt; if (cls) e.className = cls; return e; };
+  const body = (name, id, fn) => dash.draw(name, (tb) => { if (fail(tb, id)) return; const r = ok(id); tb.replaceChildren(...(r ? r.data.map(fn) : [])); });
 
-  dash.draw('signals-body', (tb) => {
-    if (fail(tb, 'signals')) return;
-    const s = ok('signals'); if (!s) { tb.replaceChildren(); return; }
-    tb.replaceChildren(...s.data.map((r) => {
+  body('eli-body', 'eli_components', (r) => { const tr = document.createElement('tr');
+    const k = r['指标']; const v = r['最新值'];
+    const val = isn(v) ? '—' : (k.includes('同比') || k.includes('下降') ? spct(v) : k.includes('工时') ? (v > 0 ? '+' : '') + num(v, 1) + ' 小时' : (v > 0 ? '+' : '') + num(v, 2) + 'pp');
+    const z = td(isn(r['z分']) ? '—' : (r['z分'] > 0 ? '+' : '') + num(r['z分'], 2), isn(r['z分']) ? '' : (r['z分'] >= 0 ? 'pos' : 'neg'));
+    tr.append(td(k), td(val), z, td(r['数据截至'])); return tr; });
+  body('eq-body', 'earnings_quality', (r) => { const tr = document.createElement('tr');
+    tr.append(td(r['期限']), td(num(r['样本外R²(对朴素)'], 2)), td(num(r['样本外R²(对均值)'], 2)), td(pct(r['方向命中'], 0)), td(r['样本'])); return tr; });
+  body('pnow-body', 'policy_now', (r) => { const tr = document.createElement('tr');
+    const u = r['单位']; const v = r['数值'];
+    const val = r['文本'] ? r['文本'] : isn(v) ? '—' : u === 'pp' ? bp(v) : u === '%' ? num(v, 2) + '%' : num(v, 0) + ' ' + u;
+    tr.append(td(r['项目']), td(val), td(r['截至'])); return tr; });
+  body('pq-body', 'policy_quality', (r) => { const tr = document.createElement('tr');
+    const k = r['指标']; const v = r['数值'];
+    const val = r['文本'] ? r['文本'] : k.includes('命中') ? pct(v, 0) : k.includes('误差') ? num(v, 2) + 'pp' : num(v, 2);
+    tr.append(td(k), td(val)); return tr; });
+  body('rh-body', 'rehike_episodes', (r) => { const tr = document.createElement('tr');
+    tr.append(td(r['重启加息月']), td(num(r['距上次降息(月)'], 0)), td(r['当时盈利阶段'] ?? '—'), td(num(r['此后加息次数(12m内)'], 0)),
+      td(isn(r['12m内累计(bp)']) ? '—' : (r['12m内累计(bp)'] > 0 ? '+' : '') + r['12m内累计(bp)']), td(isn(r['S&P 12个月后']) ? '进行中' : spct(r['S&P 12个月后']))); return tr; });
+
+  dash.draw('clock-body', (tb) => {
+    if (fail(tb, 'cycle_clock')) return;
+    const r = ok('cycle_clock'); if (!r) { tb.replaceChildren(); return; }
+    const E = ['复苏', '加速', '放缓', '收缩'], P = ['加息', '加息后暂停', '降息', '降息后暂停'];
+    tb.replaceChildren(...E.map((e) => {
       const tr = document.createElement('tr');
-      const u = r['单位'], v = +r['读数'];
-      const val = u === '%' ? spct(v) : u === 'pp' ? (v > 0 ? '+' : '') + num(v, 2) : u === '点' ? num(v, u === '点' && v > 1000 ? 0 : 2) : num(v, u === '倍' ? 1 : 2);
-      const st = td('', 'l');
-      const pill = document.createElement('span');
-      pill.className = 'pill' + (r['状态'] === '预警' ? ' warn' : r['状态'] === '正常' ? ' ok' : '');
-      pill.textContent = r['状态'];
-      st.append(pill);
-      tr.append(td(r['指标']), td(r['指标'].includes('分位') ? pct(v, 0) : val), td(r['规则'], 'l'), st, td(r['数据日期']));
+      const h = document.createElement('td'); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = CY.EC[e]; sw.style.marginRight = '6px';
+      h.append(sw, document.createTextNode(e)); tr.append(h);
+      P.forEach((p) => {
+        const x = r.data.find((d) => d['组合'] === `${e}×${p}`);
+        const c = document.createElement('td');
+        if (x && x['月数'] > 0) {
+          const m = document.createElement('span'); m.textContent = spct(x['12m均值']);
+          m.setAttribute('data-source', 'cycle_clock'); m.setAttribute('data-field', '12m均值'); m.setAttribute('data-where', '组合=' + x['组合']);
+          const s = document.createElement('span'); s.className = 's'; s.textContent = `胜率 ${pct(x['12m胜率'], 0)} · ${x['月数']} 月`;
+          c.append(m, s);
+          if (x['当前'] === true || x['当前'] === 'true') c.className = 'cur';
+          if (x['月数'] < 20) c.style.opacity = 0.55;
+        } else c.textContent = '—';
+        tr.append(c);
+      });
       return tr;
     }));
   });
-
-  dash.draw('stats-body', (tb) => {
-    if (fail(tb, 'state_stats')) return;
-    const s = ok('state_stats'); const l = ok('latest');
-    if (!s) { tb.replaceChildren(); return; }
-    const cur = l && l.data[0] && l.data[0]['状态'];
-    tb.replaceChildren(...s.data.map((r) => {
-      const tr = document.createElement('tr');
-      if (r['状态'] === cur) tr.className = 'cur';
-      const n = td(''); const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = RG.COLORS[r['状态']]; sw.style.marginRight = '6px';
-      n.append(sw, document.createTextNode(r['状态']));
-      tr.append(n, td(num(r['月数'], 0)), td(pct(+r['占比'], 0)), td(spct(+r['3m均值'])), td(spct(+r['6m均值'])), td(spct(+r['12m均值'])), td(pct(+r['12m胜率'], 0)), td(spct(+r['未来12m最大回撤均值'])), td(pct(+r['处于事后熊市概率'], 0)));
-      return tr;
-    }));
-  });
-
-  dash.draw('perf-body', (tb) => {
-    if (fail(tb, 'strategy_stats')) return;
-    const s = ok('strategy_stats'); if (!s) { tb.replaceChildren(); return; }
-    tb.replaceChildren(...s.data.map((r) => {
-      const tr = document.createElement('tr');
-      tr.append(td(r['策略']), td(pct(+r['CAGR'])), td(pct(+r['波动率'])), td(num(r['Sharpe'], 2)), td(spct(+r['最大回撤'])), td(num(r['年换手'], 2)), td(pct(+r['平均仓位'], 0)));
-      return tr;
-    }));
-  });
-
-  dash.draw('bears-body', (tb) => {
-    if (fail(tb, 'bears')) return;
-    const s = ok('bears'); if (!s) { tb.replaceChildren(); return; }
-    tb.replaceChildren(...s.data.map((r) => {
-      const tr = document.createElement('tr');
-      const rec = r['伴随衰退'] === true || r['伴随衰退'] === 'true';
-      const lead = r['预警距前高(月)'];
-      tr.append(td(r['前高']), td(r['低点']), td(spct(+r['跌幅'])), td(num(r['历时(天)'], 0)), td(rec ? '是' : '否', 'l'),
-        td(r['首次预警月'] ?? '未预警'), td(lead == null ? '—' : (lead > 0 ? '+' : '') + lead), td(r['预警时已跌'] == null ? '—' : spct(+r['预警时已跌'])), td(num(r["期间判定为'熊市'月数"], 0)));
-      return tr;
-    }));
-  });
+  dash.draw('clk-all', (el) => { const x = CY.row('cycle_clock', '组合', '无条件'); el.textContent = x ? spct(x['12m均值']) : '—'; });
+  dash.draw('clk-allw', (el) => { const x = CY.row('cycle_clock', '组合', '无条件'); el.textContent = x ? pct(x['12m胜率'], 0) : '—'; });
 })();
 </script>
 
 <script>
 (() => {
-  const {pm, ok, num, pct, fail} = RG;
-
+  const {pm, ok, num, pct, spct, fail, isn} = CY;
   function frame(el, h, m) {
     const w = Math.max(280, el.clientWidth);
     el.replaceChildren();
@@ -333,105 +291,138 @@ dash.calc('latest', {
     const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
     return {svg, tip, w, iw: w - m.l - m.r, ih: h - m.t - m.b};
   }
-  function placeTip(tip, el, x, y, html) {
+  function placeTip(tip, el, x, y, lines) {
     tip.style('display', null).html('');
-    html.forEach(([k, v, c]) => { const d = tip.append('div'); if (c) d.append('i').attr('class', 'sw').style('background', c).style('margin-right', '6px'); d.append('span').text(k + ' '); d.append('b').text(v); });
+    lines.forEach(([k, v, c]) => { const d = tip.append('div'); if (c) d.append('i').attr('class', 'sw').style('background', c).style('margin-right', '6px'); d.append('span').text(k + ' '); d.append('b').text(v); });
     const tw = tip.node().offsetWidth, W = el.clientWidth;
     tip.style('left', Math.min(Math.max(0, x + 12), W - tw) + 'px').style('top', Math.max(0, y - 10) + 'px');
   }
+  const grid = (g, axis, iw) => g.append('g').call(axis.tickSize(-iw)).call((a) => a.select('.domain').remove()).call((a) => a.selectAll('.tick line').style('stroke', 'var(--cds-chart-grid)'));
+  const recBands = (g, rows, x, h, key, step) => g.append('g').selectAll('rect').data(rows.filter((r) => +r[key] === 1)).join('rect')
+    .attr('x', (r) => x(r.d)).attr('width', (r) => Math.max(1, x(d3.utcMonth.offset(r.d, step)) - x(r.d))).attr('y', 0).attr('height', h)
+    .style('fill', 'var(--cds-chart-muted)').style('opacity', 0.45);
+  const xTicks = (iw) => iw < 500 ? d3.utcYear.every(20) : d3.utcYear.every(10);
 
-  dash.draw('regime-chart', (el) => {
-    if (fail(el, 'history')) return;
-    const H = ok('history'); if (!H || !H.data.length) { el.textContent = '—'; return; }
-    const rows = H.data.map((r) => ({d: pm(r['月份']), spx: +r['spx'], st: r['状态'], bear: r['事后牛熊'] === 'bear', risk: +r['宏观风险分'], prov: r['临时读数'] === true || r['临时读数'] === 'true'}));
-    const m = {l: 52, r: 12, t: 8, b: 48};
-    const {svg, tip, iw, ih} = frame(el, 380, m);
-    svg.attr('aria-label', 'S&P 500 对数走势，背景为事后熊市，下方色带为系统每月判定的状态');
+  // ---------------- EPS 增速 ----------------
+  dash.draw('eps-chart', (el) => {
+    if (fail(el, 'earnings_history')) return;
+    const H = ok('earnings_history'), F = ok('earnings_forecast');
+    if (!H || !H.data.length) { el.textContent = '—'; return; }
+    const rows = H.data.filter((r) => !isn(r['增速'])).map((r) => ({d: pm(r['季度']), g: +r['增速'], ph: r['阶段'], rec: r['NBER衰退'], eps: +r['EPS'], q: r['季度']}));
+    const fr = F ? F.data.map((r) => ({d: pm(r['季度']), g: +r['增速'], lo: +r['下沿'], hi: +r['上沿'], t: r['类型'], q: r['季度']})) : [];
+    const m = {l: 48, r: 14, t: 8, b: 44};
+    const {svg, tip, iw, ih} = frame(el, 340, m);
+    svg.attr('aria-label', 'S&P 500 EPS 同比增速季度序列，含衰退阴影、盈利阶段色带和未来 4 个季度预测');
     const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-    const stripH = 14, ph = ih - stripH - 6;
-    const x = d3.scaleUtc().domain([rows[0].d, d3.utcMonth.offset(rows[rows.length - 1].d, 1)]).range([0, iw]);
-    const y = d3.scaleLog().domain(d3.extent(rows, (r) => r.spx)).nice().range([ph, 0]);
-    const bw = Math.max(1, iw / rows.length);
-    // 事后熊市底色
-    g.append('g').selectAll('rect').data(rows.filter((r) => r.bear)).join('rect')
-      .attr('x', (r) => x(r.d)).attr('width', bw + 0.5).attr('y', 0).attr('height', ph).style('fill', 'var(--cds-chart-muted)').style('opacity', 0.45);
-    const yt = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].filter((v) => v >= y.domain()[0] && v <= y.domain()[1]);
-    g.append('g').call(d3.axisLeft(y).tickValues(yt).tickFormat(d3.format(',')).tickSize(-iw)).call((a) => a.select('.domain').remove()).call((a) => a.selectAll('.tick line').style('stroke', 'var(--cds-chart-grid)'));
-    g.append('path').datum(rows).attr('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5)
-      .attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.spx)));
-    // 状态色带
-    g.append('g').attr('transform', `translate(0,${ph + 6})`).selectAll('rect').data(rows).join('rect')
-      .attr('x', (r) => x(r.d)).attr('width', bw + 0.5).attr('height', stripH).style('fill', (r) => RG.COLORS[r.st]).style('opacity', (r) => r.prov ? 0.5 : 1);
-    const ticks = iw < 500 ? d3.utcYear.every(20) : d3.utcYear.every(10);
-    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(ticks).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
-    const cross = g.append('line').attr('y1', 0).attr('y2', ih).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
-    const dot = g.append('circle').attr('r', 4).style('fill', 'var(--color-fg)').style('stroke', 'var(--color-panel)').attr('stroke-width', 2).style('display', 'none');
+    const stripH = 12, ph = ih - stripH - 6;
+    const x0 = rows[0].d, x1 = fr.length ? fr[fr.length - 1].d : rows[rows.length - 1].d;
+    const x = d3.scaleUtc().domain([x0, d3.utcMonth.offset(x1, 3)]).range([0, iw]);
+    const y = d3.scaleLinear().domain([-0.5, 0.5]).range([ph, 0]);
+    recBands(g, rows.map((r) => ({...r, d: d3.utcMonth.offset(r.d, -2)})), x, ph, 'rec', 3);
+    grid(g, d3.axisLeft(y).ticks(5).tickFormat(d3.format('+.0%')), iw);
+    g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+    g.append('path').datum(rows).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.g)));
+    if (fr.length) {
+      g.append('path').datum(fr).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('stroke-dasharray', '5 4').attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.g)));
+      const fp = fr.filter((r) => r.t === '预测');
+      g.append('g').selectAll('line').data(fp).join('line').attr('x1', (r) => x(r.d)).attr('x2', (r) => x(r.d))
+        .attr('y1', (r) => y(Math.max(-0.5, r.lo))).attr('y2', (r) => y(Math.min(0.5, r.hi))).style('stroke', dash.colors[0]).attr('stroke-width', 2).style('opacity', 0.5);
+      g.append('g').selectAll('circle').data(fp).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.g)).attr('r', 4.5)
+        .style('fill', 'var(--color-panel)').style('stroke', dash.colors[0]).attr('stroke-width', 2);
+    }
+    g.append('g').attr('transform', `translate(0,${ph + 6})`).selectAll('rect').data(rows.filter((r) => r.ph)).join('rect')
+      .attr('x', (r) => x(d3.utcMonth.offset(r.d, -2))).attr('width', (r) => Math.max(1, x(d3.utcMonth.offset(r.d, 1)) - x(d3.utcMonth.offset(r.d, -2)))).attr('height', stripH)
+      .style('fill', (r) => CY.EC[r.ph]);
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(xTicks(iw)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+    const all = rows.map((r) => ({...r, kind: '实际'})).concat(fr.filter((r) => r.t === '预测').map((r) => ({...r, kind: '预测'})));
+    const cross = g.append('line').attr('y1', 0).attr('y2', ph).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
     const bis = d3.bisector((r) => r.d).center;
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
       .on('pointermove', (ev) => {
-        const [px] = d3.pointer(ev, g.node());
-        const r = rows[bis(rows, x.invert(px))];
+        const [px] = d3.pointer(ev, g.node()); const r = all[bis(all, x.invert(px))];
         cross.attr('x1', x(r.d)).attr('x2', x(r.d)).style('display', null);
-        dot.attr('cx', x(r.d)).attr('cy', y(r.spx)).style('display', null);
-        placeTip(tip, el, x(r.d) + m.l, y(r.spx) + m.t, [
-          [d3.utcFormat('%Y-%m')(r.d) + (r.prov ? '（临时）' : ''), ''], ['S&P 500', num(r.spx, 0)],
-          ['状态', r.st, RG.COLORS[r.st]], ['宏观风险分', pct(r.risk, 0)], ['事后', r.bear ? '熊市' : '牛市']]);
-      })
-      .on('pointerleave', () => { tip.style('display', 'none'); cross.style('display', 'none'); dot.style('display', 'none'); });
-  });
-
-  dash.draw('risk-chart', (el) => {
-    if (fail(el, 'history')) return;
-    const H = ok('history'); if (!H || !H.data.length) { el.textContent = '—'; return; }
-    const rows = H.data.map((r) => ({d: pm(r['月份']), v: +r['宏观风险分'], st: r['状态']}));
-    const m = {l: 52, r: 12, t: 8, b: 24};
-    const {svg, tip, iw, ih} = frame(el, 150, m);
-    svg.attr('aria-label', '宏观-信用风险分历史，0 到 100%');
-    const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-    const x = d3.scaleUtc().domain([rows[0].d, d3.utcMonth.offset(rows[rows.length - 1].d, 1)]).range([0, iw]);
-    const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
-    g.append('g').call(d3.axisLeft(y).tickValues([0, 0.25, 0.5, 1]).tickFormat(d3.format('.0%')).tickSize(-iw)).call((a) => a.select('.domain').remove()).call((a) => a.selectAll('.tick line').style('stroke', 'var(--cds-chart-grid)'));
-    [0.25, 0.5].forEach((v) => g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 3'));
-    g.append('path').datum(rows).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 2)
-      .attr('d', d3.line().curve(d3.curveStepAfter).x((r) => x(r.d)).y((r) => y(r.v)));
-    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(iw < 500 ? d3.utcYear.every(20) : d3.utcYear.every(10)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
-    const cross = g.append('line').attr('y1', 0).attr('y2', ih).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
-    const bis = d3.bisector((r) => r.d).center;
-    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
-      .on('pointermove', (ev) => {
-        const [px] = d3.pointer(ev, g.node());
-        const r = rows[bis(rows, x.invert(px))];
-        cross.attr('x1', x(r.d)).attr('x2', x(r.d)).style('display', null);
-        placeTip(tip, el, x(r.d) + m.l, y(r.v) + m.t, [[d3.utcFormat('%Y-%m')(r.d), ''], ['风险分', pct(r.v, 0)], ['状态', r.st, RG.COLORS[r.st]]]);
+        const lines = r.kind === '预测'
+          ? [[r.q + ' 预测', ''], ['EPS 同比', spct(r.g)], ['区间', `${spct(r.lo)} ~ ${spct(r.hi)}`]]
+          : [[r.q, ''], ['EPS 同比', spct(r.g)], ['EPS', num(r.eps, 1)], ['阶段', r.ph ?? '—', CY.EC[r.ph]], ...(+r.rec === 1 ? [['NBER', '衰退']] : [])];
+        placeTip(tip, el, x(r.d) + m.l, y(r.g) + m.t, lines);
       })
       .on('pointerleave', () => { tip.style('display', 'none'); cross.style('display', 'none'); });
   });
 
-  dash.draw('nav-chart', (el) => {
-    if (fail(el, 'nav')) return;
-    const N = ok('nav'); if (!N || !N.data.length) { el.textContent = '—'; return; }
-    const names = ['买入持有', '10月均线(纯趋势)', '本系统(趋势×宏观)'];
-    const series = names.map((n, i) => ({n, c: dash.colors[i], v: N.data.filter((r) => r['策略'] === n).map((r) => ({d: pm(r['月份']), y: +r['净值']}))}));
-    const m = {l: 52, r: 12, t: 8, b: 24};
-    const {svg, tip, iw, ih} = frame(el, 280, m);
-    svg.attr('aria-label', '三种策略净值，对数刻度');
+  // ---------------- ELI ----------------
+  dash.draw('eli-chart', (el) => {
+    if (fail(el, 'earnings_history')) return;
+    const H = ok('earnings_history'); if (!H) { el.textContent = '—'; return; }
+    const rows = H.data.filter((r) => !isn(r['ELI'])).map((r) => ({d: pm(r['可得月份']), v: +r['ELI'], q: r['季度'], rec: r['NBER衰退']}));
+    if (!rows.length) { el.textContent = '—'; return; }
+    const m = {l: 40, r: 10, t: 8, b: 24};
+    const {svg, tip, iw, ih} = frame(el, 200, m);
+    svg.attr('aria-label', 'EPS 领先指数历史');
     const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-    const all = series.flatMap((s) => s.v);
-    const x = d3.scaleUtc().domain(d3.extent(all, (r) => r.d)).range([0, iw]);
-    const y = d3.scaleLog().domain(d3.extent(all, (r) => r.y)).nice().range([ih, 0]);
-    const yt = [1, 10, 100, 1000, 10000].filter((v) => v >= y.domain()[0] && v <= y.domain()[1]);
-    g.append('g').call(d3.axisLeft(y).tickValues(yt).tickFormat((v) => d3.format(',')(v) + '×').tickSize(-iw)).call((a) => a.select('.domain').remove()).call((a) => a.selectAll('.tick line').style('stroke', 'var(--cds-chart-grid)'));
+    const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.d)).range([0, iw]);
+    const ext = d3.max(rows, (r) => Math.abs(r.v)) || 1;
+    const y = d3.scaleLinear().domain([-ext, ext]).nice().range([ih, 0]);
+    grid(g, d3.axisLeft(y).ticks(4).tickFormat(d3.format('+.1f')), iw);
+    g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+    g.append('path').datum(rows).attr('fill', 'none').style('stroke', dash.colors[2]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.v)));
     g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(iw < 400 ? d3.utcYear.every(20) : d3.utcYear.every(10)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
-    series.forEach((s) => g.append('path').datum(s.v).attr('fill', 'none').style('stroke', s.c).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.y))));
-    const cross = g.append('line').attr('y1', 0).attr('y2', ih).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+    const dot = g.append('circle').attr('r', 4).style('fill', dash.colors[2]).style('stroke', 'var(--color-panel)').attr('stroke-width', 2).style('display', 'none');
     const bis = d3.bisector((r) => r.d).center;
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
-      .on('pointermove', (ev) => {
-        const [px] = d3.pointer(ev, g.node());
-        const i = bis(series[0].v, x.invert(px)); const d = series[0].v[i].d;
-        cross.attr('x1', x(d)).attr('x2', x(d)).style('display', null);
-        placeTip(tip, el, x(d) + m.l, m.t + 10, [[d3.utcFormat('%Y-%m')(d), ''], ...series.map((s) => [s.n, num(s.v[i]?.y, 1) + '×', s.c])]);
-      })
+      .on('pointermove', (ev) => { const [px] = d3.pointer(ev, g.node()); const r = rows[bis(rows, x.invert(px))];
+        dot.attr('cx', x(r.d)).attr('cy', y(r.v)).style('display', null);
+        placeTip(tip, el, x(r.d) + m.l, y(r.v) + m.t, [[`对应 ${r.q} 季度`, ''], ['ELI', (r.v > 0 ? '+' : '') + num(r.v, 2)]]); })
+      .on('pointerleave', () => { tip.style('display', 'none'); dot.style('display', 'none'); });
+  });
+
+  // ---------------- 联邦基金 ----------------
+  const RANGES = [['all', '1960 年至今'], ['1982', '1982 年至今（官方目标时代）'], ['2000', '2000 年至今'], ['2015', '2015 年至今']];
+  dash.draw('ff-range', (sel) => {
+    sel.replaceChildren(...RANGES.map(([v, t]) => new Option(t, v)));
+    sel.value = CY.ffrange ?? 'all';
+    sel.onchange = () => { CY.ffrange = sel.value === 'all' ? null : sel.value; dash.draw('ff-chart'); };
+  });
+  dash.draw('ff-chart', (el) => {
+    if (fail(el, 'policy_history')) return;
+    const H = ok('policy_history'), N = ok('policy_now');
+    if (!H || !H.data.length) { el.textContent = '—'; return; }
+    const from = CY.ffrange;
+    let rows = H.data.filter((r) => !isn(r['联邦基金'])).map((r) => ({d: pm(r['月份']), ff: +r['联邦基金'], tr: isn(r['泰勒规则']) ? null : +r['泰勒规则'],
+      ph: r['阶段'], rec: r['NBER衰退'], tgt: isn(r['目标上限']) ? null : +r['目标上限'], mkt: isn(r['市场隐含12m变化']) ? null : +r['市场隐含12m变化'], m: r['月份'], pce: r['核心PCE同比']}));
+    if (from) rows = rows.filter((r) => r.d >= pm(from + '-01'));
+    const last = rows[rows.length - 1];
+    const mk = N && N.data.find((x) => x['项目'] === '市场隐含未来12个月变化');
+    const ffNow = N && N.data.find((x) => x['项目'] === '有效联邦基金（最新日）');
+    const fwd = mk && ffNow ? {d: d3.utcMonth.offset(last.d, 12), v: +ffNow['数值'] + +mk['数值']} : null;
+    const m = {l: 40, r: 14, t: 8, b: 44};
+    const {svg, tip, iw, ih} = frame(el, 340, m);
+    svg.attr('aria-label', '联邦基金利率、泰勒规则利率与政策阶段，含市场隐含 12 个月后利率');
+    const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    const stripH = 12, ph = ih - stripH - 6;
+    const x = d3.scaleUtc().domain([rows[0].d, fwd ? d3.utcMonth.offset(fwd.d, 2) : last.d]).range([0, iw]);
+    const vals = rows.flatMap((r) => [r.ff, r.tr]).filter((v) => v != null).concat(fwd ? [fwd.v] : []);
+    const y = d3.scaleLinear().domain([Math.min(0, d3.min(vals)), d3.max(vals)]).nice().range([ph, 0]);
+    recBands(g, rows, x, ph, 'rec', 1);
+    grid(g, d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%'), iw);
+    g.append('path').datum(rows.filter((r) => r.tr != null)).attr('fill', 'none').style('stroke', dash.colors[1]).attr('stroke-width', 1.5)
+      .attr('d', d3.line().defined((r) => r.tr != null).x((r) => x(r.d)).y((r) => y(r.tr)));
+    g.append('path').datum(rows).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.ff)));
+    if (fwd) {
+      g.append('line').attr('x1', x(last.d)).attr('x2', x(fwd.d)).attr('y1', y(last.ff)).attr('y2', y(fwd.v)).style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('stroke-dasharray', '5 4');
+      g.append('circle').attr('cx', x(fwd.d)).attr('cy', y(fwd.v)).attr('r', 5).style('fill', 'var(--color-panel)').style('stroke', dash.colors[0]).attr('stroke-width', 2);
+      g.append('text').attr('x', x(fwd.d) - 6).attr('y', y(fwd.v) - 10).attr('text-anchor', 'end').text(`市场隐含 ${fwd.v.toFixed(2)}%`);
+    }
+    g.append('g').attr('transform', `translate(0,${ph + 6})`).selectAll('rect').data(rows.filter((r) => r.ph)).join('rect')
+      .attr('x', (r) => x(r.d)).attr('width', (r) => Math.max(1, x(d3.utcMonth.offset(r.d, 1)) - x(r.d)) + 0.5).attr('height', stripH).style('fill', (r) => CY.PC[r.ph]);
+    const span = (x.domain()[1] - x.domain()[0]) / (365.25 * 864e5);
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(span < 15 ? d3.utcYear.every(2) : span < 30 ? d3.utcYear.every(5) : xTicks(iw)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+    const cross = g.append('line').attr('y1', 0).attr('y2', ph).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+    const bis = d3.bisector((r) => r.d).center;
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
+      .on('pointermove', (ev) => { const [px] = d3.pointer(ev, g.node()); const r = rows[bis(rows, x.invert(px))];
+        cross.attr('x1', x(r.d)).attr('x2', x(r.d)).style('display', null);
+        placeTip(tip, el, x(r.d) + m.l, y(r.ff) + m.t, [[r.m, ''], ['联邦基金', num(r.ff, 2) + '%', dash.colors[0]], ['泰勒规则', r.tr == null ? '—' : num(r.tr, 2) + '%', dash.colors[1]],
+          ['阶段', r.ph ?? '—', CY.PC[r.ph]], ['市场隐含 12m', r.mkt == null ? '—' : (r.mkt > 0 ? '+' : '') + Math.round(r.mkt * 100) + 'bp']]); })
       .on('pointerleave', () => { tip.style('display', 'none'); cross.style('display', 'none'); });
   });
 })();

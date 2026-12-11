@@ -1,5 +1,5 @@
-"""一键运行：python run.py [--refresh]
-刷新数据（可选）→ 计算信号与状态 → 回测 → 导出 output/*.json（看板数据）与 output/*.csv。
+"""美股盈利周期 × 货币政策周期：python run.py [--refresh]
+输出 output/*.json（看板数据，{rows, meta}）与同名 CSV。
 """
 from __future__ import annotations
 
@@ -11,84 +11,33 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from regime import backtest as bt
-from regime import data, labels, model
+from regime import cycles as C
+from regime import data
 
 OUT = Path(__file__).resolve().parent / "output"
-CODE = Path(__file__).read_text()
+SRC = "\n\n".join(f"# ==== {f.name} ====\n{f.read_text()}" for f in
+                  [Path(__file__), *sorted((Path(__file__).parent / "regime").glob("*.py"))])
 
 
-def _clean(v):
+def _c(v):
     if isinstance(v, (float, np.floating)):
         return None if not np.isfinite(v) else round(float(v), 4)
-    if isinstance(v, (np.integer,)):
+    if isinstance(v, np.integer):
         return int(v)
-    if isinstance(v, (np.bool_, bool)):
+    if isinstance(v, (np.bool_,)):
         return bool(v)
-    if isinstance(v, (pd.Timestamp, datetime)):
+    if isinstance(v, pd.Timestamp):
         return v.strftime("%Y-%m-%d")
-    if v is None or (isinstance(v, float) and np.isnan(v)):
-        return None
-    return v if not hasattr(v, "isoformat") else v.isoformat()
+    return None if v is pd.NaT else v
 
 
 def dump(name: str, df: pd.DataFrame, note: str) -> None:
-    rows = [{k: _clean(v) for k, v in r.items()} for r in df.to_dict("records")]
-    meta = [{"label": "run.py", "value": CODE, "type": "code", "lang": "python"},
+    rows = [{k: _c(v) for k, v in r.items()} for r in df.to_dict("records")]
+    meta = [{"label": "代码", "value": SRC, "type": "code", "lang": "python"},
             {"label": "说明", "value": note},
             {"label": "生成时间", "value": datetime.now(timezone.utc).isoformat(timespec="seconds")}]
     (OUT / f"{name}.json").write_text(json.dumps({"rows": rows, "meta": meta}, ensure_ascii=False))
     df.to_csv(OUT / f"{name}.csv", index=False)
-
-
-def current_snapshot(p, s, st, d) -> pd.DataFrame:
-    spx = d["^GSPC"]; vix = d["^VIX"]
-    sma200 = spx.rolling(200).mean()
-    ratio = (d["RSP"] / d["SPY"]).dropna()
-    last = s.dropna(subset=["macro_risk"]).iloc[-1]
-    wcols = [c for c in s if c.startswith("w:")]
-    rows = []
-
-    def add(pillar, name, value, unit, rule, status, asof, src):
-        rows.append({"支柱": pillar, "指标": name, "读数": value, "单位": unit, "规则": rule,
-                     "状态": status, "数据日期": asof, "来源": src})
-
-    ath = spx.cummax().iloc[-1]
-    add("趋势", "S&P 500 收盘", spx.iloc[-1], "点", "—", "—", spx.index[-1], "Yahoo ^GSPC")
-    add("趋势", "距历史高点", spx.iloc[-1] / ath - 1, "%", "≤-20% 为技术性熊市", "预警" if spx.iloc[-1] / ath - 1 <= -0.1 else "正常", spx.index[-1], "Yahoo ^GSPC")
-    add("趋势", "相对 10 个月均线", p["spx"].iloc[-1] / last["sma10"] - 1, "%", "<0 趋势转弱（月末确认）",
-        "预警" if p["spx"].iloc[-1] < last["sma10"] else "正常", spx.index[-1], "Yahoo ^GSPC，月末收盘")
-    add("趋势", "相对 200 日均线", spx.iloc[-1] / sma200.iloc[-1] - 1, "%", "<0 趋势转弱（日频参考）",
-        "预警" if spx.iloc[-1] < sma200.iloc[-1] else "正常", spx.index[-1], "Yahoo ^GSPC")
-    add("趋势", "等权/市值加权 6 个月相对表现", ratio.iloc[-1] / ratio.iloc[-127] - 1, "%", "广度参考，不入模型",
-        "参考", ratio.index[-1], "Yahoo RSP/SPY")
-    names = {"曲线倒挂(18m内)": ("宏观", "10Y-3M 利差", d["T10Y3M"], "pp", "18 个月内曾 <0"),
-             "就业恶化(Sahm≥0.3)": ("宏观", "失业率 3MMA - 前 12 月低点", None, "pp", "≥0.3"),
-             "初请同比≥15%": ("宏观", "初请失业金 月均同比", None, "%", "≥+15%"),
-             "信用利差6m扩≥50bp": ("信用", "Baa-10Y 利差 6 个月变化", None, "pp", "≥+0.5"),
-             "金融条件偏紧(NFCI>0)": ("信用", "芝加哥联储 NFCI", d["NFCI"], "指数", ">0"),
-             "利率冲击(10Y 12m↑≥150bp)": ("利率", "10Y 收益率 12 个月变化", None, "pp", "≥+1.5")}
-    monthly = {"就业恶化(Sahm≥0.3)": "sahm_gap", "初请同比≥15%": "claims_yoy",
-               "信用利差6m扩≥50bp": "credit_chg6", "利率冲击(10Y 12m↑≥150bp)": "rate_chg12"}
-    for c in wcols:
-        k = c[2:]
-        pillar, nm, ser, unit, rule = names[k]
-        flag = last[c]
-        status = "预警" if flag == 1 else "正常"
-        if ser is not None:
-            add(pillar, nm, ser.iloc[-1], unit, rule, status, ser.index[-1], "FRED")
-        else:
-            raw = {"sahm_gap": "unrate", "claims_yoy": "claims", "credit_chg6": "baa", "rate_chg12": "gs10"}[monthly[k]]
-            add(pillar, nm, last[monthly[k]], unit, rule, status, p[raw].last_valid_index(), "FRED（月度）")
-    add("信用", "高收益债 OAS", d["BAMLH0A0HYM2"].iloc[-1], "pp", "参考，不入模型（历史仅约 3 年可得）",
-        "参考", d["BAMLH0A0HYM2"].index[-1], "FRED / ICE BofA")
-    add("情绪", "VIX", vix.iloc[-1], "点", "参考，不入模型", "参考", vix.index[-1], "Yahoo ^VIX")
-    add("估值", "Shiller CAPE", last["cape"], "倍", "历史分位，仅作赔率", "参考", last.name, "Shiller / datasets")
-    add("估值", "CAPE 历史分位(1928 起扩展窗口)", last["cape_pct"], "%", "—", "参考", last.name, "Shiller")
-    add("估值", "超额 CAPE 收益率", s["ecy"].dropna().iloc[-1], "pp", "1/CAPE − (10Y − CPI 同比)", "参考", s["ecy"].last_valid_index(), "Shiller + FRED")
-    df = pd.DataFrame(rows)
-    df["数据日期"] = pd.to_datetime(df["数据日期"]).dt.strftime("%Y-%m-%d")
-    return df
 
 
 def main():
@@ -96,44 +45,137 @@ def main():
         data.refresh()
     OUT.mkdir(exist_ok=True)
     p = data.monthly_panel()
-    s = model.signals(p)
-    st = model.classify(s)
-    d = data.daily_snapshot()
-    lab, bears = labels.bull_bear_phases(d["^GSPC"])
-    bear_m = lab.resample("ME").last().reindex(p.index)
+    rec = p["usrec"]
 
-    full_month = p.index[-1] if p.index[-1].month != pd.Timestamp.today().month else p.index[-2]
-    ev = st.loc[:full_month]  # 回测只用完整月份
+    # ================= 盈利周期 =================
+    q = C.eps_quarterly()
+    eli_m, eli_z = C.eli(p)
+    fc = C.eps_forecast(q, eli_m)
+    recq = rec.resample("QE").max().reindex(q.index)
+    earn = pd.DataFrame({
+        "季度": q.index.strftime("%Y-%m"), "EPS": q["eps"], "增速": q["g"], "增速2Q变化": q["dg"],
+        "阶段": q["phase"], "可得月份": q["avail"].dt.strftime("%Y-%m"),
+        "ELI": fc["eli"], "预测2Q后": fc["f2"], "预测4Q后": fc["f4"], "误差2Q": fc["se2"], "误差4Q": fc["se4"],
+        "NBER衰退": recq,
+    }).loc["1960":]
+    dump("earnings_history", earn, "S&P 500 滚动 12 个月报告 EPS（Shiller 数据集），季度；增速为对数同比，截断 ±50%。"
+         "预测为滚动样本外 OLS：未来增速 ~ ELI + 当期增速。")
 
-    hist = pd.DataFrame({
-        "月份": p.index, "spx": p["spx"], "sma10": s["sma10"], "状态": st, "状态英文": st.map(model.STATE_EN),
-        "宏观风险分": s["macro_risk"], "仓位": st.map(model.ALLOC), "事后牛熊": bear_m, "NBER衰退": p["usrec"],
-        "回撤": s["dd"], "CAPE": s["cape"], "CAPE分位": s["cape_pct"],
-        **{c[2:]: s[c] for c in s if c.startswith("w:")},
-    }).dropna(subset=["状态"])
-    hist["月份"] = hist["月份"].dt.strftime("%Y-%m")
-    hist["临时读数"] = hist["月份"] == p.index[-1].strftime("%Y-%m")
-    dump("regime_history", hist, "月度状态序列。最后一行若为当月，则为基于月内最新收盘的临时读数。")
+    last = q.dropna(subset=["g"]).index[-1]
+    lf = fc.loc[last]
+    path = pd.DataFrame([
+        {"季度": last.strftime("%Y-%m"), "类型": "实际", "增速": lf["g"], "下沿": lf["g"], "上沿": lf["g"]},
+        {"季度": (last + pd.offsets.QuarterEnd(2)).strftime("%Y-%m"), "类型": "预测",
+         "增速": lf["f2"], "下沿": lf["f2"] - lf["se2"], "上沿": lf["f2"] + lf["se2"]},
+        {"季度": (last + pd.offsets.QuarterEnd(4)).strftime("%Y-%m"), "类型": "预测",
+         "增速": lf["f4"], "下沿": lf["f4"] - lf["se4"], "上沿": lf["f4"] + lf["se4"]},
+    ])
+    dump("earnings_forecast", path, f"基于 {last:%Y-%m} 季度 EPS（{lf['avail']:%Y-%m} 可得）与当月 ELI 的预测；区间为 ±1 倍样本内残差标准差。")
 
-    fs = bt.fwd_stats(p, ev, bear_m).reset_index()
-    fs["仓位"] = fs["状态"].map(model.ALLOC)
-    dump("state_stats", fs, f"各状态下 S&P 500 前瞻价格收益（不含股息）。样本 {ev.dropna().index[0]:%Y-%m} 至 {full_month:%Y-%m}。")
+    quality = pd.DataFrame([
+        {"期限": "2 个季度", "样本外R²(对朴素)": C.oos_r2(fc["f2"], fc["y2"], fc["naive2"]),
+         "样本外R²(对均值)": C.oos_r2(fc["f2"], fc["y2"], fc["mean2"]),
+         "方向命中": float((np.sign(fc["f2"] - fc["g"]) == np.sign(fc["y2"] - fc["g"]))[fc["y2"].notna() & fc["f2"].notna()].mean()),
+         "正负号命中": float((np.sign(fc["f2"]) == np.sign(fc["y2"]))[fc["y2"].notna() & fc["f2"].notna()].mean()),
+         "样本": f"{fc['f2'].first_valid_index():%Y}–{fc['y2'].last_valid_index():%Y}"},
+        {"期限": "4 个季度", "样本外R²(对朴素)": C.oos_r2(fc["f4"], fc["y4"], fc["naive4"]),
+         "样本外R²(对均值)": C.oos_r2(fc["f4"], fc["y4"], fc["mean4"]),
+         "方向命中": float((np.sign(fc["f4"] - fc["g"]) == np.sign(fc["y4"] - fc["g"]))[fc["y4"].notna() & fc["f4"].notna()].mean()),
+         "正负号命中": float((np.sign(fc["f4"]) == np.sign(fc["y4"]))[fc["y4"].notna() & fc["f4"].notna()].mean()),
+         "样本": f"{fc['f4'].first_valid_index():%Y}–{fc['y4'].last_valid_index():%Y}"},
+    ])
+    dump("earnings_quality", quality, "朴素 = 未来增速等于当前增速；均值 = 训练期平均增速。R²>0 表示优于对照。")
 
-    stats, rets = bt.strategies(p, s, ev)
-    dump("strategy_stats", stats.reset_index().rename(columns={"index": "策略"}),
-         "含股息总回报近似；月末信号下月执行；现金=3M 国库券；无交易成本与税。")
-    nav = (1 + rets.fillna(0)).cumprod().reset_index().rename(columns={"index": "月份"})
-    nav["月份"] = nav["月份"].dt.strftime("%Y-%m")
-    long = nav.melt(id_vars="月份", var_name="策略", value_name="净值")
-    dump("strategy_nav", long, "净值（起点=1），对数刻度展示。")
+    comp_raw = C.eli_components(p)
+    cz = eli_z.iloc[-1]
+    cr = comp_raw.ffill().iloc[-1]
+    comps = pd.DataFrame({"指标": cz.index, "最新值": [cr[k] for k in cz.index], "z分": cz.values,
+                          "数据截至": [comp_raw[k].last_valid_index().strftime("%Y-%m") for k in cz.index]})
+    dump("eli_components", comps, "EPS 领先指数成分（正 z = 利好未来盈利增速）。")
 
-    ep = bt.bear_episodes(bears, p, ev, p["usrec"])
-    dump("bear_episodes", ep, "事后熊市（收盘自前高回撤≥20%，间隔<6个月的连续熊市合并）与系统首次预警（熊市预警/熊市状态）。")
+    # ================= 货币政策周期 =================
+    d = C.policy_monthly(p)
+    pol = pd.DataFrame({
+        "月份": d.index.strftime("%Y-%m"), "联邦基金": d["ff"], "目标上限": d["target"], "阶段": d["phase"],
+        "距上次调整(月)": d["months_since_move"], "泰勒规则": d["taylor"], "规则缺口": d["taylor_gap"],
+        "核心PCE同比": d["core_pce"], "核心PCE3m年化": d["core_pce_3m"], "失业率": d["unrate"], "自然失业率": d["nrou"],
+        "实际政策利率": d["real_ff"], "市场隐含12m变化": d["mkt_12m"], "NBER衰退": rec, "阶段数据": d["phase_quality"],
+    }).loc["1960":]
+    dump("policy_history", pol, "联邦基金为月均有效利率；目标上限 1982-09 起。泰勒规则 r*=0.5、核心 PCE、CBO 自然失业率。"
+         "市场隐含 12 个月变化 ≈ 2×(1Y 国债 − 有效联邦基金)。")
 
-    cur = current_snapshot(p, s, st, d)
-    dump("current_signals", cur, "当前各指标读数与是否触发。")
-    print(hist.tail(3).T)
-    print(cur.to_string())
+    lp = d.dropna(subset=["ff"]).iloc[-1]
+    lt = d.dropna(subset=["taylor"]).iloc[-1]
+    lm = d.dropna(subset=["mkt_12m"]).iloc[-1]
+    ff_now = data.fred("DFF").iloc[-1]
+    now = pd.DataFrame([
+        {"项目": "有效联邦基金（最新日）", "数值": ff_now, "单位": "%", "截至": data.fred("DFF").index[-1].strftime("%Y-%m-%d")},
+        {"项目": "目标区间上限", "数值": d["target"].dropna().iloc[-1], "单位": "%", "截至": data.fred("DFEDTARU").index[-1].strftime("%Y-%m-%d")},
+        {"项目": "政策阶段", "数值": None, "文本": lp["phase"], "单位": "", "截至": d.dropna(subset=["ff"]).index[-1].strftime("%Y-%m")},
+        {"项目": "距上次调整", "数值": lp["months_since_move"], "单位": "月", "截至": d.dropna(subset=["ff"]).index[-1].strftime("%Y-%m")},
+        {"项目": "市场隐含未来12个月变化", "数值": lm["mkt_12m"], "单位": "pp", "截至": d.dropna(subset=["mkt_12m"]).index[-1].strftime("%Y-%m")},
+        {"项目": "2Y − 有效联邦基金", "数值": (data.fred("DGS2").iloc[-1] - ff_now), "单位": "pp", "截至": data.fred("DGS2").index[-1].strftime("%Y-%m-%d")},
+        {"项目": "泰勒规则利率", "数值": lt["taylor"], "单位": "%", "截至": d.dropna(subset=["taylor"]).index[-1].strftime("%Y-%m")},
+        {"项目": "规则缺口（规则 − 现行）", "数值": lt["taylor_gap"], "单位": "pp", "截至": d.dropna(subset=["taylor"]).index[-1].strftime("%Y-%m")},
+        {"项目": "核心PCE同比", "数值": d["core_pce"].dropna().iloc[-1], "单位": "%", "截至": d.dropna(subset=["core_pce"]).index[-1].strftime("%Y-%m")},
+        {"项目": "核心PCE 3个月年化", "数值": d["core_pce_3m"].dropna().iloc[-1], "单位": "%", "截至": d.dropna(subset=["core_pce"]).index[-1].strftime("%Y-%m")},
+        {"项目": "失业率 − 自然失业率", "数值": lt["unrate"] - lt["nrou"], "单位": "pp", "截至": d.dropna(subset=["taylor"]).index[-1].strftime("%Y-%m")},
+        {"项目": "实际政策利率", "数值": lt["real_ff"], "单位": "%", "截至": d.dropna(subset=["taylor"]).index[-1].strftime("%Y-%m")},
+    ])
+    now["文本"] = now.get("文本")
+    dump("policy_now", now, "货币政策最新读数。")
+
+    mq = C.monetary_forecast_quality(d)
+    dump("policy_quality", pd.DataFrame([{"指标": k, "数值": v if not isinstance(v, str) else None, "文本": v if isinstance(v, str) else None} for k, v in mq.items()]),
+         "两种政策前瞻信号对未来 12 个月联邦基金实际变化的历史解释力（1990 年以来）。")
+
+    # 重启加息：降息结束后 18 个月内重新加息（官方目标时代）
+    ph = d["phase"]
+    starts = ph[(ph == "加息") & (ph.shift(1) != "加息")].index
+    epi = []
+    epm = q.dropna(subset=["phase"]).set_index("avail")[["phase", "g"]]
+    epm = epm[~epm.index.duplicated(keep="last")].reindex(p.index, method="ffill")
+    for s in starts:
+        prev = ph.loc[:s].iloc[:-1]
+        if not (prev == "降息").any() or s < pd.Timestamp("1982-09-30"):
+            continue
+        tg = pd.concat([data.fred("DFEDTAR"), data.fred("DFEDTARU")]).sort_index().diff()
+        lc = tg[(tg < 0) & (tg.index <= s)].index.max()   # 最后一次实际降息的日期
+        gap = (s.year - lc.year) * 12 + s.month - lc.month
+        if gap > 18 or gap < 3:
+            continue
+        cuts = tg[(tg < 0) & (tg.index > s - pd.DateOffset(months=36)) & (tg.index <= s)].sum()
+        if cuts > -0.74:  # 只看真正的降息周期（36 个月内累计降息 ≥75bp）且暂停 ≥3 个月后的重启加息
+            continue
+        f = lambda h: (p["spx"].shift(-h) / p["spx"] - 1).get(s)
+        epi.append({"重启加息月": s.strftime("%Y-%m"), "距上次降息(月)": gap, "当时盈利阶段": epm["phase"].get(s),
+                    "当时EPS增速": epm["g"].get(s), "S&P 6个月后": f(6), "S&P 12个月后": f(12),
+                    "此后加息次数(12m内)": None})
+    tgt = pd.concat([data.fred("DFEDTAR"), data.fred("DFEDTARU")]).sort_index()
+    mv = tgt.diff(); mv = mv[mv.abs() >= 0.1]
+    for e in epi:
+        s = pd.Timestamp(e["重启加息月"]) + pd.offsets.MonthEnd(0)
+        w = mv[(mv.index > s - pd.offsets.MonthBegin(1)) & (mv.index <= s + pd.DateOffset(months=12))]
+        e["此后加息次数(12m内)"] = int((w > 0).sum())
+        e["12m内累计(bp)"] = int(round(w.sum() * 100))
+    dump("rehike_episodes", pd.DataFrame(epi), "官方目标利率时代，一轮降息（36 个月内累计 ≥75bp）结束、暂停 3–18 个月后重新加息的案例；12m 内累计为净变化；进行中的案例后续数字为空。")
+
+    # ================= 周期时钟 =================
+    f12 = p["spx"].shift(-12) / p["spx"] - 1
+    clk = pd.DataFrame({"盈利阶段": epm["phase"], "政策阶段": d["phase"], "f12": f12}).loc["1960":]
+    cur_e, cur_p = clk["盈利阶段"].dropna().iloc[-1], clk["政策阶段"].dropna().iloc[-1]
+    rows = []
+    for e_ in C.EARN_PHASES:
+        for p_ in C.POL_PHASES:
+            x = clk[(clk["盈利阶段"] == e_) & (clk["政策阶段"] == p_)]["f12"].dropna()
+            rows.append({"盈利阶段": e_, "政策阶段": p_, "组合": f"{e_}×{p_}", "月数": len(x),
+                         "12m均值": x.mean() if len(x) else None, "12m中位": x.median() if len(x) else None,
+                         "12m胜率": (x > 0).mean() if len(x) else None, "当前": e_ == cur_e and p_ == cur_p})
+    allx = clk["f12"].dropna()
+    rows.append({"盈利阶段": "全部", "政策阶段": "全部", "组合": "无条件", "月数": len(allx), "12m均值": allx.mean(),
+                 "12m中位": allx.median(), "12m胜率": (allx > 0).mean(), "当前": False})
+    dump("cycle_clock", pd.DataFrame(rows), "S&P 500 未来 12 个月价格收益（不含股息），1960 年以来月度样本。")
+    print(earn.tail(4).T); print(path); print(quality); print(comps); print(now); print(pd.DataFrame(epi)); print(pd.DataFrame(rows))
 
 
 if __name__ == "__main__":
