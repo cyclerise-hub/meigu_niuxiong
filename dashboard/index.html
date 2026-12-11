@@ -62,8 +62,8 @@
   <div class="hd"><h2>盈利周期</h2><span class="sub">S&amp;P 500 滚动 12 个月报告 EPS，季度</span></div>
 
   <div class="card" id="eps-chart-card" data-embeddable data-source="earnings_history earnings_forecast">
-    <h3>EPS 同比增速与前瞻（1960 年至今）</h3>
-    <p class="sub">灰底 = NBER 衰退；下方色带 = 盈利阶段；虚线与误差棒 = 领先指数给出的 2 个季度、4 个季度后预测（±1 倍残差标准差）。增速截断在 ±50%。</p>
+    <h3>EPS 同比增速与前瞻（最近 16 个季度）</h3>
+    <p class="sub">灰底 = NBER 衰退；下方色带 = 盈利阶段；虚线与误差棒 = 领先指数给出的 2 个季度、4 个季度后预测（±1 倍残差标准差）。</p>
     <div class="legend">
       <span><i class="sw" style="background:var(--e-rec)"></i>复苏</span>
       <span><i class="sw" style="background:var(--e-acc)"></i>加速</span>
@@ -76,7 +76,7 @@
 
   <div class="two">
     <div class="card" id="eli-card" data-embeddable data-source="earnings_history">
-      <h3>EPS 领先指数（ELI）</h3>
+      <h3>EPS 领先指数（ELI，最近 16 个季度）</h3>
       <p class="sub">6 个领先指标 z 分的等权均值，大于 0 表示利好未来 2–4 个季度的 EPS 增速。</p>
       <div class="chart" data-draw="eli-chart" style="min-height:200px"></div>
     </div>
@@ -104,8 +104,8 @@
   <div class="hd"><h2>货币政策周期</h2><span class="sub">联邦基金、目标区间、泰勒规则与市场隐含路径，月度</span></div>
 
   <div class="card" id="ff-chart-card" data-embeddable data-source="policy_history policy_now">
-    <h3>联邦基金利率与规则利率（1960 年至今）</h3>
-    <p class="sub">灰底 = NBER 衰退；下方色带 = 政策阶段（1982 年以前为有效利率代理）；最右侧圆点 = 市场隐含的 12 个月后利率。</p>
+    <h3>联邦基金利率与规则利率（最近 16 个季度）</h3>
+    <p class="sub">下方色带 = 政策阶段；最右侧圆点 = 市场隐含的 12 个月后利率。</p>
     <div class="legend">
       <span><i class="sw line" data-sw="0"></i>有效联邦基金</span>
       <span><i class="sw line" data-sw="1"></i>泰勒规则</span>
@@ -115,7 +115,6 @@
       <span><i class="sw" style="background:var(--p-cutp)"></i>降息后暂停</span>
     </div>
     <div class="chart" data-draw="ff-chart" style="min-height:340px"></div>
-    <p class="sub" style="margin-top:6px">时间范围：<select class="dash-select" data-draw="ff-range" aria-label="时间范围"></select></p>
   </div>
 
   <div class="two">
@@ -302,13 +301,16 @@ window.CY = (() => {
     .attr('x', (r) => x(r.d)).attr('width', (r) => Math.max(1, x(d3.utcMonth.offset(r.d, step)) - x(r.d))).attr('y', 0).attr('height', h)
     .style('fill', 'var(--cds-chart-muted)').style('opacity', 0.45);
   const xTicks = (iw) => iw < 500 ? d3.utcYear.every(20) : d3.utcYear.every(10);
+  const N_Q = 16;
+  const qlab = (d) => `${String(d.getUTCFullYear()).slice(2)}Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
+  const qTicks = (dates, iw) => { const every = iw < 420 ? 4 : iw < 700 ? 2 : 1; return dates.filter((_, i) => (dates.length - 1 - i) % every === 0); };
 
   // ---------------- EPS 增速 ----------------
   dash.draw('eps-chart', (el) => {
     if (fail(el, 'earnings_history')) return;
     const H = ok('earnings_history'), F = ok('earnings_forecast');
     if (!H || !H.data.length) { el.textContent = '—'; return; }
-    const rows = H.data.filter((r) => !isn(r['增速'])).map((r) => ({d: pm(r['季度']), g: +r['增速'], ph: r['阶段'], rec: r['NBER衰退'], eps: +r['EPS'], q: r['季度']}));
+    const rows = H.data.filter((r) => !isn(r['增速'])).map((r) => ({d: pm(r['季度']), g: +r['增速'], ph: r['阶段'], rec: r['NBER衰退'], eps: +r['EPS'], q: r['季度']})).slice(-N_Q);
     const fr = F ? F.data.map((r) => ({d: pm(r['季度']), g: +r['增速'], lo: +r['下沿'], hi: +r['上沿'], t: r['类型'], q: r['季度']})) : [];
     const m = {l: 48, r: 14, t: 8, b: 44};
     const {svg, tip, iw, ih} = frame(el, 340, m);
@@ -316,8 +318,9 @@ window.CY = (() => {
     const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
     const stripH = 12, ph = ih - stripH - 6;
     const x0 = rows[0].d, x1 = fr.length ? fr[fr.length - 1].d : rows[rows.length - 1].d;
-    const x = d3.scaleUtc().domain([x0, d3.utcMonth.offset(x1, 3)]).range([0, iw]);
-    const y = d3.scaleLinear().domain([-0.5, 0.5]).range([ph, 0]);
+    const x = d3.scaleUtc().domain([d3.utcMonth.offset(x0, -2), d3.utcMonth.offset(x1, 2)]).range([0, iw]);
+    const yv = rows.map((r) => r.g).concat(fr.flatMap((r) => [r.lo, r.hi]));
+    const y = d3.scaleLinear().domain([Math.min(0, d3.min(yv)), Math.max(0, d3.max(yv))]).nice().range([ph, 0]);
     recBands(g, rows.map((r) => ({...r, d: d3.utcMonth.offset(r.d, -2)})), x, ph, 'rec', 3);
     grid(g, d3.axisLeft(y).ticks(5).tickFormat(d3.format('+.0%')), iw);
     g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
@@ -333,7 +336,12 @@ window.CY = (() => {
     g.append('g').attr('transform', `translate(0,${ph + 6})`).selectAll('rect').data(rows.filter((r) => r.ph)).join('rect')
       .attr('x', (r) => x(d3.utcMonth.offset(r.d, -2))).attr('width', (r) => Math.max(1, x(d3.utcMonth.offset(r.d, 1)) - x(d3.utcMonth.offset(r.d, -2)))).attr('height', stripH)
       .style('fill', (r) => CY.EC[r.ph]);
-    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(xTicks(iw)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+    g.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.g)).attr('r', 3.5)
+      .style('fill', dash.colors[0]).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+    const lab = [rows[rows.length - 1], ...fr.filter((r) => r.t === '预测')];
+    g.append('g').selectAll('text').data(lab).join('text').attr('x', (r) => x(r.d)).attr('y', (r) => y(r.g) - 10).attr('text-anchor', 'middle').text((r) => spct(r.g));
+    const qd = rows.map((r) => r.d).concat(fr.filter((r) => r.t === '预测').map((r) => r.d));
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(qTicks(qd, iw)).tickFormat(qlab).tickSizeOuter(0));
     const all = rows.map((r) => ({...r, kind: '实际'})).concat(fr.filter((r) => r.t === '预测').map((r) => ({...r, kind: '预测'})));
     const cross = g.append('line').attr('y1', 0).attr('y2', ph).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
     const bis = d3.bisector((r) => r.d).center;
@@ -353,43 +361,38 @@ window.CY = (() => {
   dash.draw('eli-chart', (el) => {
     if (fail(el, 'earnings_history')) return;
     const H = ok('earnings_history'); if (!H) { el.textContent = '—'; return; }
-    const rows = H.data.filter((r) => !isn(r['ELI'])).map((r) => ({d: pm(r['可得月份']), v: +r['ELI'], q: r['季度'], rec: r['NBER衰退']}));
+    const rows = H.data.filter((r) => !isn(r['ELI'])).map((r) => ({d: pm(r['季度']), v: +r['ELI'], q: r['季度'], rec: r['NBER衰退'], av: r['可得月份']})).slice(-N_Q);
     if (!rows.length) { el.textContent = '—'; return; }
     const m = {l: 40, r: 10, t: 8, b: 24};
     const {svg, tip, iw, ih} = frame(el, 200, m);
     svg.attr('aria-label', 'EPS 领先指数历史');
     const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-    const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.d)).range([0, iw]);
+    const x = d3.scaleUtc().domain([d3.utcMonth.offset(rows[0].d, -1), d3.utcMonth.offset(rows[rows.length - 1].d, 1)]).range([0, iw]);
     const ext = d3.max(rows, (r) => Math.abs(r.v)) || 1;
     const y = d3.scaleLinear().domain([-ext, ext]).nice().range([ih, 0]);
     grid(g, d3.axisLeft(y).ticks(4).tickFormat(d3.format('+.1f')), iw);
     g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
     g.append('path').datum(rows).attr('fill', 'none').style('stroke', dash.colors[2]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r.v)));
-    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(iw < 400 ? d3.utcYear.every(20) : d3.utcYear.every(10)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+    g.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r.v)).attr('r', 3)
+      .style('fill', dash.colors[2]).style('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(qTicks(rows.map((r) => r.d), iw)).tickFormat(qlab).tickSizeOuter(0));
     const dot = g.append('circle').attr('r', 4).style('fill', dash.colors[2]).style('stroke', 'var(--color-panel)').attr('stroke-width', 2).style('display', 'none');
     const bis = d3.bisector((r) => r.d).center;
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
       .on('pointermove', (ev) => { const [px] = d3.pointer(ev, g.node()); const r = rows[bis(rows, x.invert(px))];
         dot.attr('cx', x(r.d)).attr('cy', y(r.v)).style('display', null);
-        placeTip(tip, el, x(r.d) + m.l, y(r.v) + m.t, [[`对应 ${r.q} 季度`, ''], ['ELI', (r.v > 0 ? '+' : '') + num(r.v, 2)]]); })
+        placeTip(tip, el, x(r.d) + m.l, y(r.v) + m.t, [[`${r.q} 季度（${r.av} 可得）`, ''], ['ELI', (r.v > 0 ? '+' : '') + num(r.v, 2)]]); })
       .on('pointerleave', () => { tip.style('display', 'none'); dot.style('display', 'none'); });
   });
 
   // ---------------- 联邦基金 ----------------
-  const RANGES = [['all', '1960 年至今'], ['1982', '1982 年至今（官方目标时代）'], ['2000', '2000 年至今'], ['2015', '2015 年至今']];
-  dash.draw('ff-range', (sel) => {
-    sel.replaceChildren(...RANGES.map(([v, t]) => new Option(t, v)));
-    sel.value = CY.ffrange ?? 'all';
-    sel.onchange = () => { CY.ffrange = sel.value === 'all' ? null : sel.value; dash.draw('ff-chart'); };
-  });
   dash.draw('ff-chart', (el) => {
     if (fail(el, 'policy_history')) return;
     const H = ok('policy_history'), N = ok('policy_now');
     if (!H || !H.data.length) { el.textContent = '—'; return; }
-    const from = CY.ffrange;
     let rows = H.data.filter((r) => !isn(r['联邦基金'])).map((r) => ({d: pm(r['月份']), ff: +r['联邦基金'], tr: isn(r['泰勒规则']) ? null : +r['泰勒规则'],
       ph: r['阶段'], rec: r['NBER衰退'], tgt: isn(r['目标上限']) ? null : +r['目标上限'], mkt: isn(r['市场隐含12m变化']) ? null : +r['市场隐含12m变化'], m: r['月份'], pce: r['核心PCE同比']}));
-    if (from) rows = rows.filter((r) => r.d >= pm(from + '-01'));
+    rows = rows.slice(-N_Q * 3);
     const last = rows[rows.length - 1];
     const mk = N && N.data.find((x) => x['项目'] === '市场隐含未来12个月变化');
     const ffNow = N && N.data.find((x) => x['项目'] === '有效联邦基金（最新日）');
@@ -414,8 +417,8 @@ window.CY = (() => {
     }
     g.append('g').attr('transform', `translate(0,${ph + 6})`).selectAll('rect').data(rows.filter((r) => r.ph)).join('rect')
       .attr('x', (r) => x(r.d)).attr('width', (r) => Math.max(1, x(d3.utcMonth.offset(r.d, 1)) - x(r.d)) + 0.5).attr('height', stripH).style('fill', (r) => CY.PC[r.ph]);
-    const span = (x.domain()[1] - x.domain()[0]) / (365.25 * 864e5);
-    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).ticks(span < 15 ? d3.utcYear.every(2) : span < 30 ? d3.utcYear.every(5) : xTicks(iw)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
+    const qEnds = rows.filter((r) => r.d.getUTCMonth() % 3 === 2).map((r) => r.d);
+    g.append('g').attr('transform', `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(qTicks(qEnds, iw)).tickFormat(qlab).tickSizeOuter(0));
     const cross = g.append('line').attr('y1', 0).attr('y2', ph).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
     const bis = d3.bisector((r) => r.d).center;
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', iw).attr('height', ih).style('fill', 'transparent')
