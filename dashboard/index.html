@@ -62,14 +62,15 @@
   <div class="hd"><h2>盈利周期</h2><span class="sub">S&amp;P 500 滚动 12 个月报告 EPS，季度</span></div>
 
   <div class="card" id="eps-chart-card" data-embeddable data-source="earnings_history earnings_forecast">
-    <h3>EPS 同比增速与前瞻（最近 16 个季度）</h3>
+    <h3>EPS 同比增速：最近 16 个季度 + 未来 4 个季度前瞻</h3>
     <p class="sub">灰底 = NBER 衰退；下方色带 = 盈利阶段；虚线与误差棒 = 领先指数给出的 2 个季度、4 个季度后预测（±1 倍残差标准差）。</p>
     <div class="legend">
       <span><i class="sw" style="background:var(--e-rec)"></i>复苏</span>
       <span><i class="sw" style="background:var(--e-acc)"></i>加速</span>
       <span><i class="sw" style="background:var(--e-slow)"></i>放缓</span>
       <span><i class="sw" style="background:var(--e-con)"></i>收缩</span>
-      <span><i class="sw dash"></i>预测</span>
+      <span><i class="sw line" data-sw="0"></i>历史（实线）</span>
+      <span><i class="sw dash"></i>前瞻（虚线）</span>
     </div>
     <div class="chart" data-draw="eps-chart" style="min-height:340px"></div>
   </div>
@@ -104,11 +105,12 @@
   <div class="hd"><h2>货币政策周期</h2><span class="sub">联邦基金、目标区间、泰勒规则与市场隐含路径，月度</span></div>
 
   <div class="card" id="ff-chart-card" data-embeddable data-source="policy_history policy_now">
-    <h3>联邦基金利率与规则利率（最近 16 个季度）</h3>
+    <h3>联邦基金利率：最近 16 个季度 + 未来 12 个月前瞻</h3>
     <p class="sub">下方色带 = 政策阶段；最右侧圆点 = 市场隐含的 12 个月后利率。</p>
     <div class="legend">
       <span><i class="sw line" data-sw="0"></i>有效联邦基金</span>
       <span><i class="sw line" data-sw="1"></i>泰勒规则</span>
+      <span><i class="sw dash"></i>市场隐含路径（前瞻，虚线）</span>
       <span><i class="sw" style="background:var(--p-hike)"></i>加息</span>
       <span><i class="sw" style="background:var(--p-hikep)"></i>加息后暂停</span>
       <span><i class="sw" style="background:var(--p-cut)"></i>降息</span>
