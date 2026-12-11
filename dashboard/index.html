@@ -527,9 +527,9 @@ window.CY = (() => {
           const tw = tip.node().offsetWidth; tip.style('left', Math.min(Math.max(0, px + 12), W - tw) + 'px').style('top', Math.max(0, py - 10) + 'px'); })
         .on('mouseleave', () => tip.style('display', 'none'));
     });
-    const every = iw < 420 ? 12 : 6;
-    g.append('g').selectAll('text').data(rows.map((d, i) => [d, i]).filter(([, i]) => (rows.length - 1 - i) % every === 0)).join('text')
-      .attr('x', ([, i]) => i === rows.length - 1 ? iw : i * bw + bw / 2).attr('y', lanes.length * (rh + gap) + 4 + 13).attr('text-anchor', ([, i]) => i === rows.length - 1 ? 'end' : 'middle').text(([d]) => d['月份']);
+    const every = Math.max(6, Math.ceil(64 / bw / 6) * 6);
+    g.append('g').selectAll('text').data(rows.map((d, i) => [d, i]).filter(([, i]) => i % every === 0 && i * bw + bw / 2 + 26 <= iw)).join('text')
+      .attr('x', ([, i]) => i * bw + bw / 2).attr('y', lanes.length * (rh + gap) + 4 + 13).attr('text-anchor', 'middle').text(([d]) => d['月份']);
   });
 
   function lineChart(el, key, ref, fmt, label, dom) {
