@@ -505,7 +505,7 @@ window.CY = (() => {
       ['① 经济与盈利', (d) => sigC(d['E']), 'E'], ['② 货币与流动性', (d) => sigC(d['M']), 'M'], ['③ 风险偏好', (d) => sigC(d['R']), 'R'],
       ['估值', (d) => d['估值分位'] != null && d['估值分位'] <= 0.15 ? VC['脆弱'] : VC['中性'], '估值分位'],
       ['判定', (d) => VC[d['判定']] || VC['中性'], '判定'], ['价格', (d) => VC[d['价格状态']] || VC['中性'], '价格状态']];
-    const W = Math.max(280, el.clientWidth), m = {l: 96, r: 6, t: 4, b: 22}, rh = 20, gap = 5;
+    const W = Math.max(280, el.clientWidth), m = {l: 104, r: 6, t: 4, b: 22}, rh = 20, gap = 5;
     el.replaceChildren();
     const H = m.t + lanes.length * (rh + gap) + m.b;
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', '最近 48 个月三周期信号、估值、判定与价格状态');
@@ -529,7 +529,7 @@ window.CY = (() => {
     });
     const every = iw < 420 ? 12 : 6;
     g.append('g').selectAll('text').data(rows.map((d, i) => [d, i]).filter(([, i]) => (rows.length - 1 - i) % every === 0)).join('text')
-      .attr('x', ([, i]) => i * bw + bw / 2).attr('y', lanes.length * (rh + gap) + 4 + 13).attr('text-anchor', 'middle').text(([d]) => d['月份']);
+      .attr('x', ([, i]) => i === rows.length - 1 ? iw : i * bw + bw / 2).attr('y', lanes.length * (rh + gap) + 4 + 13).attr('text-anchor', ([, i]) => i === rows.length - 1 ? 'end' : 'middle').text(([d]) => d['月份']);
   });
 
   function lineChart(el, key, ref, fmt, label, dom) {
