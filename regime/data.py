@@ -15,7 +15,7 @@ UA = {"User-Agent": "Mozilla/5.0 (regime-research)"}
 FRED_SERIES = [
     # 货币政策
     "FEDFUNDS", "DFF", "DFEDTAR", "DFEDTARU", "DGS1", "DGS2", "GS10", "DGS10", "TB3MS", "DTB3", "DFII10",
-    "WALCL", "WTREGEN", "RRPONTSYD", "NROU", "PCEPILFE",
+    "WALCL", "WTREGEN", "RRPONTSYD", "NROU", "PCEPILFE", "M2SL",
     # 信用
     "BAA", "BAA10Y", "NFCI", "NFCICREDIT", "DRTSCILM",
     # 增长 / 盈利

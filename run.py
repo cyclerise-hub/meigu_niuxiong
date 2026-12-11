@@ -1,4 +1,4 @@
-"""美股盈利周期 × 货币政策周期：python run.py [--refresh]
+"""美股大盘牛熊：经济与盈利 × 货币与流动性 × 市场风险偏好：python run.py [--refresh]
 输出 output/*.json（看板数据，{rows, meta}）与同名 CSV。
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ import pandas as pd
 
 from regime import cycles as C
 from regime import data
+from regime import three as T
 
 OUT = Path(__file__).resolve().parent / "output"
 SRC = "\n\n".join(f"# ==== {f.name} ====\n{f.read_text()}" for f in
@@ -160,96 +161,96 @@ def main():
         e["12m内累计(bp)"] = int(round(w.sum() * 100))
     dump("rehike_episodes", pd.DataFrame(epi), "官方目标利率时代，一轮降息（36 个月内累计 ≥75bp）结束、暂停 3–18 个月后重新加息的案例；12m 内累计为净变化；进行中的案例后续数字为空。")
 
-    # ================= 周期时钟 =================
-    f12 = p["spx"].shift(-12) / p["spx"] - 1
-    clk = pd.DataFrame({"盈利阶段": epm["phase"], "政策阶段": d["phase"], "f12": f12}).loc["1960":]
-    cur_e, cur_p = clk["盈利阶段"].dropna().iloc[-1], clk["政策阶段"].dropna().iloc[-1]
-    rows = []
-    for e_ in C.EARN_PHASES:
-        for p_ in C.POL_PHASES:
-            x = clk[(clk["盈利阶段"] == e_) & (clk["政策阶段"] == p_)]["f12"].dropna()
-            rows.append({"盈利阶段": e_, "政策阶段": p_, "组合": f"{e_}×{p_}", "月数": len(x),
-                         "12m均值": x.mean() if len(x) else None, "12m中位": x.median() if len(x) else None,
-                         "12m胜率": (x > 0).mean() if len(x) else None, "当前": e_ == cur_e and p_ == cur_p})
-    allx = clk["f12"].dropna()
-    rows.append({"盈利阶段": "全部", "政策阶段": "全部", "组合": "无条件", "月数": len(allx), "12m均值": allx.mean(),
-                 "12m中位": allx.median(), "12m胜率": (allx > 0).mean(), "当前": False})
-    dump("cycle_clock", pd.DataFrame(rows), "S&P 500 未来 12 个月价格收益（不含股息），1960 年以来月度样本。")
-    # ================= 大盘牛熊判断 =================
-    v = C.verdict_monthly(p, fc, d)
+    # ================= 三周期牛熊判断 =================
+    X = T.inputs(p, d, q)
+    S, Z = T.scores(X)
+    v = T.monthly(p, fc, X, S)
     spx_d = data.yahoo("^GSPC")
-    bear_m = (C.bear_phases(spx_d).resample("ME").last() == "bear").reindex(p.index)
+    bear_m = (C.bear_phases(spx_d).resample("ME").last() == "bear").reindex(p.index).astype(float)
     v["事后熊市"] = bear_m
     v["6个月后处于熊市"] = bear_m.shift(-6)
     v["f12"] = p["spx"].shift(-12) / p["spx"] - 1
-    hist_v = v.loc["1981":].dropna(subset=["基本面判定", "f12"])
+    hv = v.loc["1981":].dropna(subset=["判定", "f12"])
 
-    def stats(gcols):
-        out = []
-        for k, x in hist_v.groupby(gcols):
-            k = k if isinstance(k, tuple) else (k,)
-            out.append({**dict(zip(gcols, k)), "月数": len(x), "12m均值": x["f12"].mean(), "12m胜率": (x["f12"] > 0).mean(),
-                        "当时已处熊市": x["事后熊市"].mean(), "6个月后处于熊市": x["6个月后处于熊市"].mean()})
-        return pd.DataFrame(out)
-    order = ["牛市", "牛市（脆弱）", "熊市风险", "熊市"]
-    s1 = stats(["基本面判定"]); s1["序"] = s1["基本面判定"].map(order.index); s1 = s1.sort_values("序").drop(columns="序")
-    allr = {"基本面判定": "无条件", "月数": len(hist_v), "12m均值": hist_v["f12"].mean(), "12m胜率": (hist_v["f12"] > 0).mean(),
-            "当时已处熊市": hist_v["事后熊市"].mean(), "6个月后处于熊市": hist_v["6个月后处于熊市"].mean()}
-    s1 = pd.concat([s1, pd.DataFrame([allr])], ignore_index=True)
-    cur = v.dropna(subset=["基本面判定"]).iloc[-1]
-    s1["当前"] = s1["基本面判定"] == cur["基本面判定"]
-    dump("verdict_stats", s1, "1981 年以来月度样本：各基本面判定之后 S&P 500 未来 12 个月价格收益，以及事后（20% 规则）是否处于熊市。")
-    s2 = stats(["E", "P"]).rename(columns={"E": "盈利信号", "P": "政策信号"})
-    s2["当前"] = (s2["盈利信号"] == cur["E"]) & (s2["政策信号"] == cur["P"])
-    dump("verdict_matrix", s2, "盈利信号 × 政策信号 的细分统计，1981 年以来。")
+    def agg(x):
+        return {"月数": len(x), "12m均值": x["f12"].mean(), "12m胜率": (x["f12"] > 0).mean(),
+                "当时已处熊市": x["事后熊市"].mean(), "6个月后处于熊市": x["6个月后处于熊市"].mean()}
+    cur = v.dropna(subset=["判定"]).iloc[-1]
+    rows = [{"判定": k, **agg(hv[hv["判定"] == k]), "当前": k == cur["判定"]} for k in T.VERDICT_ORDER]
+    rows.append({"判定": "无条件", **agg(hv), "当前": False})
+    dump("verdict_stats", pd.DataFrame(rows), "1981 年以来月度样本：各判定之后 S&P 500 未来 12 个月价格收益，以及事后（20% 规则）是否处于熊市。")
 
-    vh = v.loc[v.index[-48]:, ["E", "P", "基本面判定", "价格状态", "回撤", "g", "f4", "m"]].copy()
+    cs = []
+    for cyc, col in [("经济与盈利", "E"), ("货币与流动性", "M"), ("市场风险偏好", "R")]:
+        for s_ in [1, 0, -1]:
+            x = hv[hv[col] == s_]
+            if len(x):
+                cs.append({"周期": cyc, "信号": T.SIGNAL_LABEL[cyc][s_], **agg(x), "当前": cur[col] == s_})
+    fr = hv[hv["逆风数"] == 1]
+    for fl in [False, True]:
+        x = fr[fr["估值脆弱"] == fl]
+        cs.append({"周期": "1 项逆风时的估值", "信号": "估值脆弱" if fl else "估值正常", **agg(x), "当前": False})
+    dump("cycle_stats", pd.DataFrame(cs), "单个周期信号的历史验证（1981 年以来月度），以及只有 1 项逆风时估值是否脆弱的差别。")
+
+    vh = v.loc[v.index[-48]:, ["盈利信号", "E", "M", "R", "Mz", "Rz", "估值分位", "货币阶段", "风险偏好阶段", "逆风数", "判定", "价格状态", "回撤", "g", "f4"]].copy()
     vh.insert(0, "月份", vh.index.strftime("%Y-%m"))
-    dump("verdict_history", vh, "最近 48 个月的逐月判定。盈利信号按 EPS 可得月份更新（季末后 2 个月）。")
+    dump("verdict_history", vh, "最近 48 个月逐月三周期信号与判定。周期分数为成分 z 分等权（扩展窗口，只用当时及以前的数据）。")
 
-    # 翻转触发线
+    # 成分表
+    last = X.index[-1]
+    comp = []
+    for cyc, col, name, sgn, unit, note in T.COMPONENTS:
+        comp.append({"周期": cyc, "指标": name, "最新值": X.at[last, col], "单位": unit, "贡献z": Z.at[last, col], "说明": note})
+    comp.append({"周期": "估值（脆弱度）", "指标": "CAPE 收益率 − 实际 10 年期", "最新值": X.at[last, "cape_yield_gap"], "单位": "pp",
+                 "贡献z": None, "说明": f"历史分位 {S.at[last, '估值分位']*100:.0f}%；≤{int(T.VAL_TH*100)}% 为估值脆弱"})
+    comp.append({"周期": "估值（脆弱度）", "指标": "P/E（滚动 12 个月 EPS）", "最新值": X.at[last, "pe"], "单位": "x", "贡献z": None, "说明": "参考"})
+    comp.append({"周期": "估值（脆弱度）", "指标": "隐含 ERP（E/P − 实际 10 年期）", "最新值": X.at[last, "erp_ttm"], "单位": "pp", "贡献z": None,
+                 "说明": "实际利率用 10 年期 − 核心 CPI 同比近似"})
+    dump("cycle_components", pd.DataFrame(comp), "三周期成分最新读数。贡献z 已按方向调整：正 = 对股市有利，负 = 不利。")
+
+    # 判断与依据
     b = C.eps_fit_latest(q, eli_m)
-    g_now = q["g"].dropna().iloc[-1]
-    eli_now = eli_m.dropna().iloc[-1]
+    g_now = q["g"].dropna().iloc[-1]; eli_now = eli_m.dropna().iloc[-1]
     eli_star = -(b[0] + b[2] * g_now) / b[1]
-    ff_d = data.fred("DFF").iloc[-1]; one_d = data.fred("DGS1").iloc[-1]
     ath = spx_d.cummax().iloc[-1]; close = spx_d.iloc[-1]
     sma10_now = p["spx"].rolling(10).mean().iloc[-1]
     price_state = "技术性熊市" if close / ath - 1 <= -0.2 else ("调整中" if close < sma10_now else "趋势向上")
-    verdict = cur["基本面判定"]
-    combo = {("牛市", "趋势向上"): "牛市", ("牛市", "调整中"): "牛市中的调整",
-             ("牛市", "技术性熊市"): "技术性熊市（基本面未确认）",
-             ("牛市（脆弱）", "趋势向上"): "牛市（脆弱）", ("牛市（脆弱）", "调整中"): "牛市（脆弱）中的调整",
-             ("牛市（脆弱）", "技术性熊市"): "熊市（价格先行）",
-             ("熊市风险", "趋势向上"): "熊市风险上升（价格尚未确认）", ("熊市风险", "调整中"): "熊市风险上升",
-             ("熊市风险", "技术性熊市"): "熊市", ("熊市", "趋势向上"): "熊市（价格背离，可能在筑底）",
-             ("熊市", "调整中"): "熊市", ("熊市", "技术性熊市"): "熊市"}
-    final = combo[(verdict, price_state)]
-    if verdict == "牛市" and cur["P"] == "紧缩" and price_state == "调整中":
-        final = "牛市中的估值型调整"
+    verdict = cur["判定"]; final = T.combined(verdict, price_state)
+    fragile = bool(cur["估值脆弱"])
+    lab = T.SIGNAL_LABEL
     judg = pd.DataFrame([
-        {"项目": "综合判断", "值": None, "文本": final, "说明": f"基本面「{verdict}」+ 价格「{price_state}」"},
-        {"项目": "基本面判定", "值": None, "文本": verdict, "说明": f"盈利「{cur['E']}」× 政策「{cur['P']}」"},
-        {"项目": "盈利信号", "值": None, "文本": cur["E"], "说明": f"当期增速 {cur['g']*100:+.1f}%，4 个季度后预测 {cur['f4']*100:+.1f}%"},
-        {"项目": "政策信号", "值": None, "文本": cur["P"], "说明": f"市场隐含未来 12 个月 {cur['m']*100:+.0f}bp"},
-        {"项目": "价格状态", "值": None, "文本": price_state, "说明": f"距历史高点 {(close/ath-1)*100:+.1f}%，收盘 {close:,.0f}，10 个月均线 {sma10_now:,.0f}"},
-        {"项目": "判断月份", "值": None, "文本": v.index[-1].strftime("%Y-%m"), "说明": f"价格截至 {spx_d.index[-1]:%Y-%m-%d}；当月未结束，为临时判断"},
+        {"项目": "综合判断", "文本": final, "说明": f"三周期判定「{verdict}」+ 价格「{price_state}」"},
+        {"项目": "三周期判定", "文本": verdict, "说明": f"逆风 {int(cur['逆风数'])} 项" + ("；估值脆弱，任何一项转为逆风即升级为「熊市风险」" if fragile else "")},
+        {"项目": "经济与盈利", "文本": lab["经济与盈利"][int(cur["E"])], "说明": f"盈利信号「{cur['盈利信号']}」：当期 EPS 增速 {cur['g']*100:+.1f}%，4 个季度后预测 {cur['f4']*100:+.1f}%"},
+        {"项目": "货币与流动性", "文本": lab["货币与流动性"][int(cur["M"])], "说明": f"分数 {cur['Mz']:+.2f}，阶段「{cur['货币阶段']}」"},
+        {"项目": "市场风险偏好", "文本": lab["市场风险偏好"][int(cur["R"])], "说明": f"分数 {cur['Rz']:+.2f}，阶段「{cur['风险偏好阶段']}」"},
+        {"项目": "估值脆弱度", "文本": "脆弱" if fragile else "正常", "说明": f"CAPE 收益率 − 实际 10 年期 历史分位 {cur['估值分位']*100:.0f}%；P/E {X.at[last, 'pe']:.1f}x"},
+        {"项目": "价格状态", "文本": price_state, "说明": f"距历史高点 {(close/ath-1)*100:+.1f}%，收盘 {close:,.0f}，10 个月均线 {sma10_now:,.0f}"},
+        {"项目": "判断月份", "文本": v.index[-1].strftime("%Y-%m"), "说明": f"价格截至 {spx_d.index[-1]:%Y-%m-%d}；当月未结束，为临时判断"},
     ])
-    dump("judgment", judg, C.VERDICT_RULES)
-    trig = pd.DataFrame([
-        {"触发": "盈利见顶 → 熊市风险", "指标": "EPS 领先指数", "当前": eli_now, "触发线": eli_star, "单位": "z",
-         "距离": eli_now - eli_star, "条件": "领先指数跌破触发线 → 4 个季度后 EPS 预测转负"},
-        {"触发": "市场定价降息 → 牛市（脆弱）", "指标": "1 年期国债收益率", "当前": one_d, "触发线": ff_d - 0.25, "单位": "%",
-         "距离": one_d - (ff_d - 0.25), "条件": "1Y 低于联邦基金 25bp 以上 → 市场隐含 12 个月降息 ≥50bp"},
-        {"触发": "技术性熊市", "指标": "S&P 500 收盘", "当前": close, "触发线": ath * 0.8, "单位": "点",
-         "距离": close / (ath * 0.8) - 1, "条件": f"自历史高点 {ath:,.0f} 回撤 20%"},
-        {"触发": "调整结束 → 趋势向上", "指标": "S&P 500 月末收盘", "当前": close, "触发线": sma10_now, "单位": "点",
-         "距离": close / sma10_now - 1, "条件": "月末收盘重回 10 个月均线上方"},
-    ])
-    dump("triggers", trig, "判断翻转的触发线。盈利触发线由最新全样本回归反解：f4 = a + b·ELI + c·g = 0。")
-    print(judg.to_string()); print(trig.to_string()); print(s1.round(3).to_string())
+    dump("judgment", judg, T.VERDICT_RULES)
 
-    print(earn.tail(4).T); print(path); print(quality); print(comps); print(now); print(pd.DataFrame(epi)); print(pd.DataFrame(rows))
+    # 翻转触发线（单一成分变动、其他不变时的近似）
+    nM = sum(1 for c in T.COMPONENTS if c[0] == "货币与流动性"); nR = nM
+    dM = cur["Mz"] + T.Z_TH; dR = cur["Rz"] + T.Z_TH
+    sd = lambda c: X[c].loc[:last].std()
+    gs10_now = X.at[last, "d_gs10_12"]; sp_now = X.at[last, "d_spread6"]; nf_now = X.at[last, "nfci"]
+    trig = pd.DataFrame([
+        {"触发": "经济与盈利 → 逆风", "指标": "EPS 领先指数", "当前": eli_now, "触发线": eli_star, "单位": "z",
+         "条件": "领先指数跌破触发线 → 4 个季度后 EPS 预测转负"},
+        {"触发": "货币与流动性 → 紧缩", "指标": "货币分数", "当前": cur["Mz"], "触发线": -T.Z_TH, "单位": "z",
+         "条件": f"仅靠 10 年期：12 个月升幅从 {gs10_now:+.2f}pp 扩大到约 {gs10_now + dM*nM*sd('d_gs10_12'):+.2f}pp"},
+        {"触发": "市场风险偏好 → 避险", "指标": "风险偏好分数", "当前": cur["Rz"], "触发线": -T.Z_TH, "单位": "z",
+         "条件": f"仅靠信用利差：Baa−10Y 6 个月走阔约 {(sp_now + dR*nR*sd('d_spread6'))*100:.0f}bp；或仅靠金融条件：NFCI 从 {nf_now:.2f} 升至约 {nf_now + dR*nR*sd('nfci'):.2f}"},
+        {"触发": "技术性熊市", "指标": "S&P 500 收盘", "当前": close, "触发线": ath * 0.8, "单位": "点", "条件": f"自历史高点 {ath:,.0f} 回撤 20%"},
+        {"触发": "调整结束", "指标": "S&P 500 月末收盘", "当前": close, "触发线": sma10_now, "单位": "点", "条件": "月末收盘重回 10 个月均线上方"},
+    ])
+    trig["距离"] = np.where(trig["单位"] == "点", trig["当前"] / trig["触发线"] - 1, trig["当前"] - trig["触发线"])
+    dump("triggers", trig, "判断翻转的触发线。盈利触发线由最新全样本回归反解；货币 / 风险偏好的单成分换算假设其他成分不变，只是量级参考。")
+    print(judg.to_string()); print(trig.to_string()); print(pd.DataFrame(rows).round(3).to_string()); print(pd.DataFrame(cs).round(3).to_string())
+    print(pd.DataFrame(comp).round(3).to_string())
+
+    print(earn.tail(4).T); print(path); print(quality); print(comps); print(now); print(pd.DataFrame(epi))
 
 
 if __name__ == "__main__":
