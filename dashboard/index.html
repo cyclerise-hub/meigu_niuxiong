@@ -1,7 +1,8 @@
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
 <style>
-.cy { --e-rec:#00b894; --e-acc:#008a17; --e-slow:#f2a600; --e-con:#ec4647;
+.cy { --v-bull:#008a17; --v-frag:#f2a600; --v-risk:#f47230; --v-bear:#ec4647; --v-flat:var(--cds-chart-muted);
+  --e-rec:#00b894; --e-acc:#008a17; --e-slow:#f2a600; --e-con:#ec4647;
   --p-hike:#ec4647; --p-hikep:#f47230; --p-cut:#257de0; --p-cutp:#6a4ce2;
   font-family: var(--font-anthropic-sans); color: var(--color-fg); display:flex; flex-direction:column; gap: var(--cds-gap-xl); }
 .cy h1 { font-family: var(--font-anthropic-serif); font-weight:400; font-size: var(--cds-font-size-title); margin:0; }
@@ -40,15 +41,73 @@
 .cy details li { margin-bottom: 4px; }
 .cy .err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
 .cy .pos { color: var(--color-ok); } .cy .neg { color: var(--color-bad); }
+.cy .vd { display:grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 2fr); gap: var(--cds-gap-md); }
+.cy .vd .verdict { font-family: var(--font-anthropic-serif); font-weight:400; font-size: calc(var(--cds-font-size-title) * 1.25); line-height:1.25; margin: var(--cds-gap-xs) 0; }
+.cy .vd ul.ev { list-style:none; padding:0; margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-caption); line-height:1.6; }
+.cy .vd ul.ev li { display:grid; grid-template-columns: 6.5em 5.5em 1fr; gap: 6px; padding: 5px 0; border-bottom:1px solid var(--color-border-line); }
+.cy .vd ul.ev .k { color: var(--color-fg-muted); } .cy .vd ul.ev .v { font-weight: var(--cds-font-weight-medium); } .cy .vd ul.ev .n { color: var(--color-fg-muted); }
+.cy .vstrip text { fill: var(--cds-text-secondary); font-size: 11px; }
+@media (max-width: 720px) { .cy .vd { grid-template-columns: 1fr; } }
 </style>
 
 <div class="cy" data-read lang="zh-CN">
 
 <header id="top">
-  <h1>美股盈利周期 × 货币政策周期</h1>
+  <h1>美股大盘牛熊判断：盈利周期 × 货币政策周期</h1>
   <p class="sub">S&amp;P 500 · 盈利决定 EPS，货币政策决定贴现率 · 历史曲线、所处阶段与前瞻</p>
   <p class="lede">盈利处于<b data-draw="l-ephase" data-source="earnings_history" data-field="阶段">—</b>阶段：<span data-draw="l-eq" data-source="earnings_forecast" data-field="季度" data-row="0">—</span> 季度 EPS 同比 <b data-draw="l-eg" data-source="earnings_forecast" data-field="增速" data-row="0">—</b>，领先指数预测 4 个季度后为 <b data-draw="l-ef4" data-source="earnings_forecast" data-field="增速" data-row="2">—</b>。货币政策处于<b data-draw="l-pphase" data-source="policy_now" data-field="文本" data-where="项目=政策阶段">—</b>阶段：市场定价未来 12 个月利率变化 <b data-draw="l-mkt" data-source="policy_now" data-field="数值" data-where="项目=市场隐含未来12个月变化">—</b>，泰勒规则认为现行利率还应调整 <b data-draw="l-gap" data-source="policy_now" data-field="数值" data-where="项目=规则缺口（规则 − 现行）">—</b>。</p>
 </header>
+
+<section class="band" id="verdict">
+  <div class="hd"><h2>大盘牛熊判断</h2><span class="sub">基本面（盈利 × 政策，均为前瞻信号）+ 价格确认 · 月度</span></div>
+  <div class="vd">
+    <div class="card" id="vd-card" data-embeddable data-source="judgment">
+      <div class="sub">综合判断 · <span data-draw="vd-month" data-source="judgment" data-field="文本" data-where="项目=判断月份">—</span></div>
+      <div class="verdict" data-draw="vd-final" data-source="judgment" data-field="文本" data-where="项目=综合判断">—</div>
+      <div class="sub" data-draw="vd-final-n" data-source="judgment" data-field="说明" data-where="项目=综合判断">—</div>
+      <ul class="ev" data-draw="vd-ev" data-source="judgment" aria-label="判断依据"></ul>
+      <p class="sub" style="margin-top:8px" data-draw="vd-asof" data-source="judgment" data-field="说明" data-where="项目=判断月份">—</p>
+    </div>
+    <div class="card" id="trig-card" data-embeddable data-source="triggers">
+      <h3>什么情况下判断会翻转</h3>
+      <div class="tw"><table data-source="triggers" data-row-key="触发" aria-label="翻转触发线">
+        <thead><tr><th>触发</th><th>指标</th><th>当前</th><th>触发线</th><th>距离</th></tr></thead>
+        <tbody data-draw="trig-body"></tbody></table></div>
+      <p class="sub" style="margin-top:8px" data-draw="trig-cond"></p>
+    </div>
+  </div>
+  <div class="card" id="vh-card" data-embeddable data-source="verdict_history">
+    <h3>最近 48 个月逐月判定</h3>
+    <div class="legend"><span><i class="sw" style="background:var(--v-bull)"></i>牛市</span><span><i class="sw" style="background:var(--v-frag)"></i>牛市（脆弱）</span><span><i class="sw" style="background:var(--v-risk)"></i>熊市风险</span><span><i class="sw" style="background:var(--v-bear)"></i>熊市 / 技术性熊市</span><span><i class="sw" style="background:var(--v-flat)"></i>调整中</span></div>
+    <div class="chart vstrip" data-draw="vh-strip" data-source="verdict_history" style="min-height:96px"></div>
+  </div>
+  <div class="two">
+    <div class="card" id="vs-card" data-embeddable data-source="verdict_stats">
+      <h3>历史验证：判定之后 S&amp;P 500 怎么走（1981 年以来，月度）</h3>
+      <div class="tw"><table data-source="verdict_stats" data-row-key="基本面判定" aria-label="判定历史验证">
+        <thead><tr><th>基本面判定</th><th>月数</th><th>12m 均值</th><th>12m 胜率</th><th>当时处于熊市</th><th>6 个月后处于熊市</th></tr></thead>
+        <tbody data-draw="vs-body"></tbody></table></div>
+      <p class="sub" style="margin-top:8px">“处于熊市”按事后 20% 规则划定（自高点跌 20% 起至低点，回补过程不算）。读法：真正的前瞻危险信号是<b>熊市风险（盈利见顶）</b>与<b>牛市（脆弱）</b>；“熊市（盈利收缩）”通常已在熊市中段或底部附近，此后 12 个月收益反而不差。</p>
+    </div>
+    <div class="card" id="vm-card" data-embeddable data-source="verdict_matrix">
+      <h3>细分：盈利信号 × 政策信号（未来 12 个月均值 · 6 个月后处于熊市的比例）</h3>
+      <div class="tw"><table data-source="verdict_matrix" data-row-key="盈利信号" aria-label="盈利信号乘政策信号">
+        <thead><tr><th>盈利 \ 政策</th><th>紧缩</th><th>中性</th><th>宽松</th></tr></thead>
+        <tbody data-draw="vm-body"></tbody></table></div>
+      <p class="sub" style="margin-top:8px">框线为当前所在格；样本少于 20 个月的格子变淡。</p>
+    </div>
+  </div>
+  <details>
+    <summary>判定规则</summary>
+    <ul>
+      <li><b>盈利信号</b>：当期 EPS 增速 g 与领先指数预测的 4 个季度后增速 f4。扩张 g≥0 且 f4≥0；见顶 g≥0 且 f4&lt;0；收缩 g&lt;0 且 f4&lt;0；复苏 g&lt;0 且 f4≥0。</li>
+      <li><b>政策信号</b>：市场隐含未来 12 个月利率变化 m。紧缩 m≥+50bp；宽松 m≤−50bp（市场在定价降息，通常是增长担忧）；其余为中性。</li>
+      <li><b>基本面判定</b>：扩张 / 复苏 且 政策中性或紧缩 → 牛市；扩张 / 复苏 且 政策宽松 → 牛市（脆弱）；见顶 → 熊市风险；收缩 → 熊市。</li>
+      <li><b>价格确认</b>：距历史高点 ≤ −20% → 技术性熊市；收盘低于 10 个月均线 → 调整中；否则趋势向上。</li>
+      <li>规则阈值（0、±50bp、20%、10 个月）是事先选定的整数，没有为拟合历史而优化；但“紧缩不扣分”这一点是看过样本后确认的：1981 年以来，盈利扩张时市场定价加息，此后 12 个月表现反而好于平均。</li>
+    </ul>
+  </details>
+</section>
 
 <section id="now" class="tiles" data-embeddable>
   <div class="card tile" id="t-earn"><div class="lab">盈利阶段</div><div class="big" data-draw="t-ephase" data-source="earnings_history" data-field="阶段">—</div><div class="note">EPS 同比 <span data-draw="t-eg" data-source="earnings_forecast" data-field="增速" data-row="0">—</span></div></div>
@@ -429,6 +488,89 @@ window.CY = (() => {
         placeTip(tip, el, x(r.d) + m.l, y(r.ff) + m.t, [[r.m, ''], ['联邦基金', num(r.ff, 2) + '%', dash.colors[0]], ['泰勒规则', r.tr == null ? '—' : num(r.tr, 2) + '%', dash.colors[1]],
           ['阶段', r.ph ?? '—', CY.PC[r.ph]], ['市场隐含 12m', r.mkt == null ? '—' : (r.mkt > 0 ? '+' : '') + Math.round(r.mkt * 100) + 'bp']]); })
       .on('pointerleave', () => { tip.style('display', 'none'); cross.style('display', 'none'); });
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const {pct, spct, num, bp, ok, fail, isn, row} = CY;
+  const VC = {"牛市":"var(--v-bull)","牛市（脆弱）":"var(--v-frag)","熊市风险":"var(--v-risk)","熊市":"var(--v-bear)","技术性熊市":"var(--v-bear)","调整中":"var(--v-flat)","趋势向上":"var(--v-bull)"};
+  const fcol = (s) => !s ? '' : s.startsWith('熊市风险') ? VC['熊市风险'] : s.includes('熊市') && !s.includes('牛市') ? VC['熊市'] : s.includes('脆弱') ? VC['牛市（脆弱）'] : s.startsWith('牛市') ? VC['牛市'] : '';
+  const j = (k) => row('judgment', '项目', k);
+  dash.draw('vd-final', (el) => { const r = j('综合判断'); el.textContent = r ? r['文本'] : '—'; el.style.color = r ? fcol(r['文本']) : ''; });
+  dash.draw('vd-final-n', (el) => { const r = j('综合判断'); el.textContent = r ? r['说明'] : '—'; });
+  dash.draw('vd-month', (el) => { const r = j('判断月份'); el.textContent = r ? r['文本'] : '—'; });
+  dash.draw('vd-asof', (el) => { const r = j('判断月份'); el.textContent = r ? r['说明'] : ''; });
+  dash.draw('vd-ev', (ul) => {
+    if (fail(ul, 'judgment')) return;
+    const r = ok('judgment'); if (!r) { ul.replaceChildren(); return; }
+    ul.replaceChildren(...r.data.filter((x) => ['基本面判定', '盈利信号', '政策信号', '价格状态'].includes(x['项目'])).map((x) => {
+      const li = document.createElement('li');
+      const k = Object.assign(document.createElement('span'), {className: 'k', textContent: x['项目']});
+      const v = Object.assign(document.createElement('span'), {className: 'v', textContent: x['文本']});
+      v.setAttribute('data-source', 'judgment'); v.setAttribute('data-field', '文本'); v.setAttribute('data-where', '项目=' + x['项目']);
+      if (VC[x['文本']]) v.style.color = VC[x['文本']];
+      const n = Object.assign(document.createElement('span'), {className: 'n', textContent: x['说明']});
+      li.append(k, v, n); return li; }));
+  });
+  const td = (txt, cls) => { const e = document.createElement('td'); e.textContent = txt; if (cls) e.className = cls; return e; };
+  const fmtT = (v, u) => isn(v) ? '—' : u === '点' ? num(v, 0) : u === '%' ? num(v, 2) + '%' : (v > 0 ? '+' : '') + num(v, 2);
+  dash.draw('trig-body', (tb) => {
+    if (fail(tb, 'triggers')) return;
+    const r = ok('triggers'); if (!r) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...r.data.map((x) => { const tr = document.createElement('tr');
+      const u = x['单位']; const d = x['距离'];
+      const dist = isn(d) ? '—' : u === '点' ? spct(d) : u === '%' ? bp(d) : (d > 0 ? '+' : '') + num(d, 2);
+      tr.title = x['条件'];
+      tr.append(td(x['触发']), td(x['指标']), td(fmtT(x['当前'], u)), td(fmtT(x['触发线'], u)), td(dist)); return tr; }));
+  });
+  dash.draw('trig-cond', (el) => { const r = ok('triggers'); el.textContent = r ? r.data.map((x) => `${x['触发']}：${x['条件']}`).join('；') + '。距离为当前值减触发线（指数类为相对百分比）。' : ''; });
+
+  dash.draw('vh-strip', (el) => {
+    if (fail(el, 'verdict_history')) return;
+    const r = ok('verdict_history'); if (!r || !r.data.length) { el.textContent = '—'; return; }
+    const rows = r.data;
+    const W = Math.max(280, el.clientWidth), m = {l: 64, r: 6, t: 4, b: 22}, rh = 22, gap = 6;
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', m.t + rh * 2 + gap + m.b).attr('role', 'img').attr('aria-label', '最近 48 个月基本面判定与价格状态');
+    const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+    const iw = W - m.l - m.r, bw = iw / rows.length;
+    const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    [['基本面', '基本面判定', 0], ['价格', '价格状态', rh + gap]].forEach(([lab, key, y0]) => {
+      g.append('text').attr('x', -8).attr('y', y0 + rh / 2 + 4).attr('text-anchor', 'end').text(lab);
+      g.append('g').selectAll('rect').data(rows).join('rect').attr('x', (_, i) => i * bw + 0.5).attr('width', Math.max(1, bw - 1)).attr('y', y0).attr('height', rh)
+        .style('fill', (d) => VC[d[key]] || 'var(--cds-chart-muted)').style('opacity', (d) => key === '价格状态' && d[key] === '趋势向上' ? 0.35 : 1)
+        .attr('data-source', 'verdict_history').attr('data-field', key).attr('data-where', (d) => '月份=' + d['月份'])
+        .on('mousemove', (ev, d) => { const [px, py] = d3.pointer(ev, el); tip.style('display', null).html('');
+          [['月份', d['月份']], ['基本面', d['基本面判定'] + `（${d['E']} × ${d['P']}）`], ['价格', d['价格状态']], ['距高点', spct(d['回撤'])], ['EPS 增速', spct(d['g'])], ['4Q 预测', spct(d['f4'])], ['市场隐含', bp(d['m'])]]
+            .forEach(([k, v]) => { const dv = tip.append('div'); dv.append('span').text(k + ' '); dv.append('b').text(v ?? '—'); });
+          const tw = tip.node().offsetWidth; tip.style('left', Math.min(Math.max(0, px + 12), W - tw) + 'px').style('top', Math.max(0, py - 10) + 'px'); })
+        .on('mouseleave', () => tip.style('display', 'none'));
+    });
+    const every = iw < 420 ? 12 : 6;
+    g.append('g').selectAll('text').data(rows.map((d, i) => [d, i]).filter(([, i]) => (rows.length - 1 - i) % every === 0)).join('text')
+      .attr('x', ([, i]) => i * bw + bw / 2).attr('y', rh * 2 + gap + 15).attr('text-anchor', 'middle').text(([d]) => d['月份']);
+  });
+
+  dash.draw('vs-body', (tb) => {
+    if (fail(tb, 'verdict_stats')) return;
+    const r = ok('verdict_stats'); if (!r) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...r.data.map((x) => { const tr = document.createElement('tr');
+      const h = td(x['基本面判定']); if (VC[x['基本面判定']]) { const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = VC[x['基本面判定']]; sw.style.marginRight = '6px'; h.prepend(sw); }
+      if (x['当前'] === true || x['当前'] === 'true') h.className = 'cur';
+      tr.append(h, td(num(x['月数'], 0)), td(spct(x['12m均值'])), td(pct(x['12m胜率'], 0)), td(pct(x['当时已处熊市'], 0)), td(pct(x['6个月后处于熊市'], 0))); return tr; }));
+  });
+  dash.draw('vm-body', (tb) => {
+    if (fail(tb, 'verdict_matrix')) return;
+    const r = ok('verdict_matrix'); if (!r) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...['复苏', '扩张', '见顶', '收缩'].map((e) => { const tr = document.createElement('tr'); tr.append(td(e));
+      ['紧缩', '中性', '宽松'].forEach((p) => { const x = r.data.find((d) => d['盈利信号'] === e && d['政策信号'] === p); const c = document.createElement('td');
+        if (x) { const s1 = document.createElement('span'); s1.textContent = spct(x['12m均值']);
+          s1.setAttribute('data-source', 'verdict_matrix'); s1.setAttribute('data-field', '12m均值'); s1.setAttribute('data-row', String(r.data.indexOf(x)));
+          const s2 = Object.assign(document.createElement('span'), {className: 's', textContent: `熊市 ${pct(x['6个月后处于熊市'], 0)} · ${x['月数']} 月`}); c.append(s1, s2);
+          if (x['当前'] === true || x['当前'] === 'true') c.className = 'cur'; if (x['月数'] < 20) c.style.opacity = 0.55; } else c.textContent = '—';
+        tr.append(c); }); return tr; }));
   });
 })();
 </script>

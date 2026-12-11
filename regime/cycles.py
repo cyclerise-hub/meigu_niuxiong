@@ -171,3 +171,82 @@ def monetary_forecast_quality(d: pd.DataFrame) -> dict:
         "市场隐含 平均绝对误差(pp)": float((x["mkt_12m"] - x["actual_next12"]).abs().mean()),
         "样本": f"{x.index[0]:%Y-%m}–{x.index[-1]:%Y-%m}",
     }
+
+
+# ---------------------------------------------------------------- 大盘牛熊判断
+VERDICT_RULES = """
+基本面判定（盈利 × 政策，均为前瞻信号）：
+  盈利信号 E：当期 EPS 增速 g 与领先指数给出的 4 个季度后预测 f4
+      扩张 g≥0 且 f4≥0 │ 见顶 g≥0 且 f4<0 │ 收缩 g<0 且 f4<0 │ 复苏 g<0 且 f4≥0
+  政策信号 P：市场隐含未来 12 个月利率变化 m
+      紧缩 m≥+50bp │ 宽松 m≤−50bp（市场定价降息，通常是增长担忧）│ 中性 其他
+  判定：
+      E∈{扩张,复苏} 且 P∈{中性,紧缩} → 牛市
+      E∈{扩张,复苏} 且 P=宽松        → 牛市（脆弱：市场在定价增长放缓）
+      E=见顶                          → 熊市风险（盈利见顶）
+      E=收缩                          → 熊市（盈利收缩）
+价格确认：
+  距历史高点 ≤−20% → 技术性熊市；月末收盘低于 10 个月均线 → 调整中；否则 → 趋势向上
+"""
+
+
+def earnings_signal(g, f4):
+    if pd.isna(g) or pd.isna(f4):
+        return None
+    if g >= 0:
+        return "扩张" if f4 >= 0 else "见顶"
+    return "复苏" if f4 >= 0 else "收缩"
+
+
+def policy_signal(m):
+    if pd.isna(m):
+        return None
+    return "紧缩" if m >= 0.5 else ("宽松" if m <= -0.5 else "中性")
+
+
+def fundamental_verdict(e, pol):
+    if e is None or pol is None:
+        return None
+    if e in ("扩张", "复苏"):
+        return "牛市（脆弱）" if pol == "宽松" else "牛市"
+    return "熊市风险" if e == "见顶" else "熊市"
+
+
+def bear_phases(px: pd.Series, thr: float = 0.20) -> pd.Series:
+    """事后 20% 规则：自前高回撤 ≥20% 为熊市（起点追溯到前高），自低点反弹 ≥20% 为新牛市。仅用于评估。"""
+    v = px.values; st = "bull"; ext = 0; turns = []
+    for i in range(1, len(v)):
+        if st == "bull":
+            if v[i] > v[ext]: ext = i
+            elif v[i] <= v[ext] * (1 - thr): turns.append((ext, "bear")); st = "bear"; ext = i
+        else:
+            if v[i] < v[ext]: ext = i
+            elif v[i] >= v[ext] * (1 + thr): turns.append((ext, "bull")); st = "bull"; ext = i
+    lab = pd.Series("bull", index=px.index)
+    for k, (pos, s) in enumerate(turns):
+        end = turns[k + 1][0] if k + 1 < len(turns) else len(v)
+        lab.iloc[pos:end] = s
+    return lab
+
+
+def verdict_monthly(p: pd.DataFrame, fc: pd.DataFrame, pol: pd.DataFrame) -> pd.DataFrame:
+    fm = fc.set_index("avail")[["g", "f4"]]
+    fm = fm[~fm.index.duplicated(keep="last")].reindex(p.index, method="ffill")
+    v = pd.DataFrame(index=p.index)
+    v["g"], v["f4"], v["m"] = fm["g"], fm["f4"], pol["mkt_12m"]
+    v["E"] = [earnings_signal(a, b) for a, b in zip(v["g"], v["f4"])]
+    v["P"] = [policy_signal(x) for x in v["m"]]
+    v["基本面判定"] = [fundamental_verdict(a, b) for a, b in zip(v["E"], v["P"])]
+    sma10 = p["spx"].rolling(10).mean()
+    dd = p["spx"] / p["spx"].cummax() - 1
+    v["回撤"] = dd
+    v["价格状态"] = np.where(dd <= -0.2, "技术性熊市", np.where(p["spx"] < sma10, "调整中", "趋势向上"))
+    return v
+
+
+def eps_fit_latest(q: pd.DataFrame, eli_m: pd.Series, h: int = 4):
+    df = q[["g", "avail"]].copy()
+    df["eli"] = eli_m.reindex(df["avail"]).to_numpy()
+    df["y"] = df["g"].shift(-h)
+    tr = df.dropna(subset=["g", "eli", "y"])
+    return ols(tr[["eli", "g"]].to_numpy(), tr["y"].to_numpy())
