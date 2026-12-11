@@ -235,7 +235,7 @@ window.CY = (() => {
 
   body('eli-body', 'eli_components', (r) => { const tr = document.createElement('tr');
     const k = r['指标']; const v = r['最新值'];
-    const val = isn(v) ? '—' : (k.includes('同比') || k.includes('下降') ? spct(v) : k.includes('工时') ? (v > 0 ? '+' : '') + num(v, 1) + ' 小时' : (v > 0 ? '+' : '') + num(v, 2) + 'pp');
+    const val = isn(v) ? '—' : k.includes('工时') ? (v > 0 ? '+' : '') + num(v, 1) + ' 小时' : (k.includes('同比') || k.includes('下降') ? spct(v) : (v > 0 ? '+' : '') + num(v, 2) + 'pp');
     const z = td(isn(r['z分']) ? '—' : (r['z分'] > 0 ? '+' : '') + num(r['z分'], 2), isn(r['z分']) ? '' : (r['z分'] >= 0 ? 'pos' : 'neg'));
     tr.append(td(k), td(val), z, td(r['数据截至'])); return tr; });
   body('eq-body', 'earnings_quality', (r) => { const tr = document.createElement('tr');
