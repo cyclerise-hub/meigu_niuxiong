@@ -4,20 +4,20 @@ import pandas as pd
 
 def outcomes(close, horizon=6):
     """Completed monthly observations only; forward loss from entry and path drawdown."""
-    close = close.dropna().sort_index()
+    close = close.sort_index().asfreq('ME')
     result = pd.DataFrame(index=close.index, columns=["return", "entry_drawdown", "path_drawdown", "new_bear"], dtype=float)
     past_peak = close.cummax()
     for i in range(len(close)-horizon):
         path = close.iloc[i:i+horizon+1]
         entry = path.iloc[0]
-        if entry <= 0:
+        if path.isna().any() or (path <= 0).any():
             continue
         dd = path / path.cummax() - 1
         entry_dd = path.min()/entry-1
         # New crossing of 20% drawdown vs all-time high; exclude already deep drawdowns.
-        was_bear = entry / past_peak.iloc[i] - 1 <= -.2
+        was_bear = entry <= past_peak.iloc[i] * .8
         peaks = path.cummax().clip(lower=past_peak.iloc[i])
-        new_bear = np.nan if was_bear else float((path.iloc[1:]/peaks.iloc[1:]-1 <= -.2).any())
+        new_bear = np.nan if was_bear else float((path.iloc[1:] <= peaks.iloc[1:] * .8).any())
         result.iloc[i] = [path.iloc[-1]/entry-1, entry_dd, dd.min(), new_bear]
     return result
 
@@ -45,7 +45,7 @@ def compare(v4, v3, close, cutoff="2003-01-01"):
     for name, mask in [("early", ix < pd.Timestamp(cutoff)), ("late", ix >= pd.Timestamp(cutoff))]:
         for model, labels in [("V3", v3), ("V4", v4)]:
             # Restrict outcome prices to the split so returns cannot cross the boundary.
-            px = close.loc[close.index < cutoff] if name == "early" else close.loc[close.index >= cutoff]
+            px = close.loc[close.index < cutoff] if name == "early" else close
             stats = summarize(labels.reindex(ix[mask]), px)
             stats["model"], stats["period"] = model, name
             result.append(stats)
