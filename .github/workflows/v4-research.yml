@@ -8,13 +8,15 @@ permissions:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
+      - run: pip install 'pandas>=2.2,<3' 'numpy>=1.24,<3'
       - run: python -m compileall -q regime research_v4.py
       - run: |
           python - <<'PY'
@@ -24,11 +26,22 @@ jobs:
           s,c=group_score(pd.DataFrame({'rates':[1.], 'quantity':[1.]}), WEIGHTS['M'])
           print('M coverage', c.tolist(), 'score', s.tolist())
           assert abs(c.iloc[0]-.65)<1e-10
+          assert abs(s.iloc[0]-1)<1e-10
           x=outcomes(pd.Series([100., 90., 75., 110.],index=pd.date_range('2000-01-31',periods=4,freq='ME')),3)
           assert x.iloc[0].new_bear==1
           assert abs(x.iloc[0].entry_drawdown+.25)<1e-10
           PY
-      - run: python run.py --refresh
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/
+          key: v4-historical-${{ github.run_id }}
+          restore-keys: v4-historical-
+      - run: python -u prepare_research_data.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data/
+          key: v4-historical-${{ github.run_id }}
       - run: python research_v4.py
       - run: |
           cat output/v4_research/comparison.csv
