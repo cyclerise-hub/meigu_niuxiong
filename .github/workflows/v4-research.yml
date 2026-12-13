@@ -1,0 +1,46 @@
+name: V4 research validation
+on:
+  push:
+    branches: [v4-cycle-research]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q regime research_v4.py
+      - run: |
+          python - <<'PY'
+          import pandas as pd
+          from regime.v4 import group_score, WEIGHTS
+          from regime.backtest import outcomes
+          s,c=group_score(pd.DataFrame({'rates':[1.], 'quantity':[1.]}), WEIGHTS['M'])
+          print('M coverage', c.tolist(), 'score', s.tolist())
+          assert abs(c.iloc[0]-.65)<1e-10
+          x=outcomes(pd.Series([100., 90., 75., 110.],index=pd.date_range('2000-01-31',periods=4,freq='ME')),3)
+          assert x.iloc[0].new_bear==1
+          assert abs(x.iloc[0].entry_drawdown+.25)<1e-10
+          PY
+      - run: python run.py --refresh
+      - run: python research_v4.py
+      - run: |
+          cat output/v4_research/comparison.csv
+          python - <<'PY'
+          import pandas as pd
+          d=pd.read_csv('output/v4_research/panel.csv')
+          print(d[['E_coverage','M_coverage','R_coverage']].describe().to_string())
+          print(d.stage.value_counts(dropna=False).to_string())
+          assert d.stage.ne('数据不足').any(), 'No valid V4 stage: inspect data coverage'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v4-research-results
+          path: output/v4_research/
