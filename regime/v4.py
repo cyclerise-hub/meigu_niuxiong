@@ -20,7 +20,7 @@ def group_score(parts, weights, min_coverage=.65):
     w = pd.Series(weights)
     coverage = x.notna().mul(w).sum(axis=1)
     score = x.mul(w).sum(axis=1, min_count=1).div(coverage.where(coverage > 0))
-    return score.where(coverage >= min_coverage), coverage
+    return score.where(coverage >= min_coverage - 1e-12), coverage
 
 def mean_available(*parts):
     return pd.concat(parts, axis=1).mean(axis=1)
